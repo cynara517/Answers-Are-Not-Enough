@@ -1,37 +1,33 @@
 # Scientific Trace
 
-**A scientific-reasoning agent that records *why* it did each step, not just *what* it ran.**
+Scientific Trace records observable actions and model outputs during a four-stage workflow. It links tool selections to execution records and preserves the final response for separate evaluation.
 
-Most agent frameworks hand you a flat ATIF trajectory: a list of prompts, tool calls
-and observations. That is enough to replay a run, but not to judge the science in it.
-Scientific Trace runs the agent through an explicit four-stage loop and writes a
-second, structured record alongside the ATIF file:
+The main study used Codex CLI. This release includes a DeepSeek Harness plugin, a Harbor agent adapter, and a standalone runner. The checkpoint controls execution. The process judge evaluates the completed record separately.
 
-```text
-experience planning  →  planning & tool selection  →  Python execution  →  checkpoint & routing
-        │                        │                          │                    │
-  task_understanding     current_objective            call_params          evaluator
-  initial_plan           current_understanding        result_summary       status / resume
-  reference_cases_used   planning_rationale           runtime_metrics
-                         plan_adjustment
-                         selection_reasoning
-                         alternative_considered
-```
+## Workflow
 
-Every planning step is a JSON object the model must fill in before it may act, and
-the record (`scientific_trace.json`) keeps the raw prompt, the raw response, token
-counts and latency for each of them. A rubric-based judge (see
-[`../judge/trace_scoring_prompt.md`](../judge/trace_scoring_prompt.md)) can then score
-*scientific method quality*, something a bare ATIF log cannot support.
+1. Interpret the task and produce an initial plan.
+2. Select a tool and specify its arguments, or submit the final answer.
+3. Execute the selected tool in a Python worker and record its output.
+4. Save a checkpoint and determine whether to continue or stop.
 
-It runs in two ways:
+The [default prompts](src/prompts.js) request planning fields such as a rationale.
+These fields may be absent. See [the scoring protocol](../judge/) for the independent evaluation.
+
+Match call_id in tool_selection_trace and execution_trace to tool_call_id and source_call_id in trajectory.json. If result_truncated is true, consult the corresponding tool event in science-events.jsonl.
+
+## Setup
+
+For the offline example, run `node example/run.mjs` from the repository root. For live runs, configure a model provider and separate task and log directories. Use a fresh task copy for each run. Run untrusted task code in an isolated environment.
+
+The two host integrations share the same core. A standalone runner is also available.
 
 | | **1 · Harbor** | **2 · DeepSeek Harness** |
 |---|---|---|
 | What it is | A Harbor custom agent (`-a scitrace_harbor.agent:ScientificTraceAgent`) | A Harness plugin registering the `scientific_run` tool |
 | Takes as input | Any **standard Harbor task package** (`instruction.md` + `task.toml` + `environment/` + `tests/`) | A task directory in the plugin's own contract (below) |
 | Model access | Any OpenAI-compatible endpoint, configured per run | The model route the Harness user already selected |
-| Output | ATIF `trajectory.json` for Harbor **plus** `scientific_trace.json` | The same two files, under `logRoot/<run-id>/` |
+| Output | ATIF `trajectory.json` for Harbor **plus** `scientific_trace.json` | The same two files under `logRoot/<run-id>/` |
 | Grading | Harbor verifier (task's own `tests/`) | External; `answer_correct` stays `null` |
 
 Both paths share the same core (`src/core.js`, `src/python-tools.js`, `src/task.js`,
@@ -46,15 +42,17 @@ way the task is loaded differ.
 Python ≥ 3.12). Node.js is installed *inside* the task container by the agent.
 
 ```sh
-git clone https://github.com/cynara517/organic-synthesis-scientific-evaluation.git
-export PYTHONPATH=$PWD/organic-synthesis-scientific-evaluation/scientific-trace/harbor
+# From the repository root
+# SCI_BASE_URL and SCI_API_KEY must be set in your local environment.
+GATEWAY_HOST="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.urlsplit(sys.argv[1]).hostname)' "$SCI_BASE_URL")"
+export PYTHONPATH="$PWD/scientific-trace/harbor"
 
 harbor run -p /path/to/catalaphile-harbor \
   -a scitrace_harbor.agent:ScientificTraceAgent \
   -m openai/claude-fable-5.1 --ak model_key=claude-fable-5.1 \
   --ae HARBOR_TASK_DIR=/path/to/catalaphile-harbor \
-  --ae SCI_BASE_URL=https://<gateway>/v1 --ae SCI_API_KEY=... \
-  --allow-agent-host <gateway host>
+  --ae SCI_BASE_URL="$SCI_BASE_URL" --ae SCI_API_KEY="$SCI_API_KEY" \
+  --allow-agent-host "$GATEWAY_HOST"
 ```
 
 What happens:
@@ -85,21 +83,23 @@ opens only the inference endpoint during the agent phase. If the Node download i
 *install* is blocked, add `--allow-environment-host nodejs.org`, or bake Node into the
 task image and pass `--ak skip_install=true`.
 
-`harbor/run_catalaphile.sh` runs one task across a list of models;
+`harbor/run_catalaphile.sh` runs one trial per model for an external task;
 `harbor/collect_runs.py` reorganises Harbor job output into
-`bench_runs_1/<model>/<question>/` with `reward × 100` as the answer score.
+`bench_runs_<n>/<model>/<question>/` with `reward × 100` as the answer score.
 
-A worked example with a real Harbor package and a verified `reward 1.0` run is in
-[`../example/catalaphile-harbor`](../example/catalaphile-harbor).
+Repeated trials are stored in separate `bench_runs_<n>` folders in sorted trial-path
+order for each model and question. Use a fresh collection directory. The CSV records
+the source trial path. The catalaphile package is external. For an included
+[offline example](../example/), use the repository root.
 
 ### Standalone (no Harbor, no Harness)
 
-The same runner works on its own against any OpenAI-compatible endpoint:
+From `scientific-trace/`, use an OpenAI-compatible endpoint with a trusted task and a prepared work directory:
 
 ```sh
 python3 bin/harbor-task-to-scitrace.py /path/to/harbor-task /tmp/task --workdir /tmp/app
 SCI_PLUGIN_DIR=$PWD SCI_TASK_DIR=/tmp/task SCI_LOG_DIR=/tmp/log \
-SCI_MODEL=claude-fable-5.1 SCI_BASE_URL=https://<gateway>/v1 SCI_API_KEY=... \
+SCI_MODEL=claude-fable-5.1 SCI_BASE_URL="$SCI_BASE_URL" SCI_API_KEY="$SCI_API_KEY" \
 node bin/run-scitrace.mjs
 ```
 
@@ -113,11 +113,12 @@ All knobs are environment variables; the header of `bin/run-scitrace.mjs` lists 
 0.2.1-rc.2 and later 0.2.x), Python ≥ 3.10 with whatever the task tools import, and a
 model provider already configured in the Harness.
 
-**Install** from *Plugins → Add plugin*, or:
+From a Git checkout with an HTTPS origin, set `DSH_PROFILE` to your profile name. Select a commit available on that remote.
 
 ```sh
-dsh plugin --profile <profile> add \
-  "git+https://github.com/cynara517/organic-synthesis-scientific-evaluation.git#<40-char-commit>&path:/scientific-trace"
+repo="$(git remote get-url origin)"
+commit="$(git rev-parse HEAD)"
+dsh plugin --profile "$DSH_PROFILE" add "git+$repo#$commit&path:/scientific-trace"
 ```
 
 `path:/scientific-trace` selects this directory of the monorepo. Pin a full commit.
@@ -149,7 +150,7 @@ dsh plugin --profile <profile> add \
 ```
 
 It computes the mean and sample standard deviation of 3, 6, 9 and writes
-`results/summary.json` in the run's log directory. An optional `run_id` resumes a
+`results/summary.json` in the task directory. Use a fresh task copy per run to keep outputs separate. An optional `run_id` resumes a
 previous run. Credentials stay in the Harness; never pass them as tool arguments.
 
 ---
@@ -177,8 +178,8 @@ files inside the task directory that must exist and parse before a final answer 
 accepted.
 
 `tasks/harbor-generic/` holds the generic tool set and the prompt templates used for
-Harbor runs. The templates reproduce the wording of the earlier benchmark runner so
-traces from both are comparable under the same judge rubric.
+Harbor runs. The [Harbor templates](tasks/harbor-generic/prompt_templates.json) differ from the
+[default templates](src/prompts.js). Record which templates were used when comparing runs.
 
 ## Traces and recovery
 
@@ -208,11 +209,9 @@ npm test                                           # 18 core tests
 DSH_HOST_DIR=/path/to/test-host node test/host-integration.mjs
 ```
 
-Verified so far: the `examples/minimal` task through both paths; the
-`example/catalaphile-harbor` Harbor package converted, run end to end and graded
-`reward 1.0` by its own verifier; the Harbor agent class loads under Harbor 0.26.0.
-Not yet exercised: `harbor run` inside Docker on a real host. See `VERIFICATION.json`
-for the recorded check status.
+Run the commands above from `scientific-trace/`. The second command requires a
+separate Harness host. [VERIFICATION.json](VERIFICATION.json) records historical
+checks on a specific build. It does not certify a fresh Docker or Codex CLI run.
 
 ## Layout
 

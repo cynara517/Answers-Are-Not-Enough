@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Scientific Trace",
-    "description": "Adds scientific_run: a four-stage scientific workflow with experience planning, structured tool selection, real Python execution, and evidence-linked traces."
+    "description": "Adds scientific_run, a tool that plans a task, selects and executes tools, and saves a trace linked to the underlying events."
   }
 }

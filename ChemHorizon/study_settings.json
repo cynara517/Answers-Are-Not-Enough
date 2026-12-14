@@ -1,0 +1,30 @@
+{
+  "source": "Main §§2.1, 2.4, 2.5 and SI §S1, Table S1",
+  "scope": "Reported main evaluation settings. Descriptive metadata only.",
+  "harness": "Codex CLI",
+  "runs_per_task": 3,
+  "temperature": "provider default",
+  "models": {
+    "Hy4-preview": {"provider": "Tencent", "reasoning_effort": "high"},
+    "Qwen3.8-max": {"provider": "Alibaba", "reasoning.effort": "max"},
+    "Claude-fable-5-1": {"provider": "Anthropic", "effort": "max"},
+    "Claude-opus-5": {"provider": "Anthropic", "effort": "max"},
+    "Deepseek-v4-pro": {"provider": "DeepSeek", "reasoning_effort": "max"},
+    "GPT-6-astra": {"provider": "OpenAI", "reasoning.effort": "xhigh"},
+    "Glm-5.3": {"provider": "Zhipu AI", "reasoning_effort": "low"},
+    "Kimi-k3": {"provider": "Moonshot AI", "reasoning_effort": "max"}
+  },
+  "time_limits_seconds": {
+    "most_tasks": 7200,
+    "six_computational_chemistry_tasks": 9000,
+    "Buchwald-Hartwig_graph_representation_with_pretraining": 14400,
+    "large_scanned_figures": "no fixed limit"
+  },
+  "judging": {
+    "required_verifier_status": "ok",
+    "judges": ["Gemini-3.8-Flash", "Grok-4.6"],
+    "ANS": "mean of two answer scores",
+    "CAT01_ANS": "100 times programmatic reward",
+    "ST": "mean of two trace scores"
+  }
+}

@@ -19,22 +19,15 @@ QUESTION="${QUESTION:-$(basename "$TASK_DIR")}"
 : "${SCI_API_KEY:?set SCI_API_KEY=...}"
 GATEWAY_HOST="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.urlsplit(sys.argv[1]).hostname)' "$SCI_BASE_URL")"
 
-# model_key (folder name used in the old bench_runs_*)  ->  wire model id sent to the gateway
-declare -A WIRE=(
-  [claude-fable-5.1]=claude-fable-5.1
-  [claude-opus-5]=claude-opus-5
-  [gpt-6-astra]=gpt-6-astra
-  [hy4-preview]=hy4-preview
-  [kimi-k3]=kimi-k3
-  [glm-5.3]=glm-5.3
-  [deepseek-v4-pro]=deepseek-v4-pro
-  [qwen-3.8-max]=qwen-3.8-max
-)
-MODELS=("$@"); [ ${#MODELS[@]} -eq 0 ] && MODELS=("${!WIRE[@]}")
+# These example keys equal their gateway IDs. An indexed array also works in Bash 3.
+MODELS=("$@")
+if [ "$#" -eq 0 ]; then
+  MODELS=(claude-fable-5.1 claude-opus-5 gpt-6-astra hy4-preview kimi-k3 glm-5.3 deepseek-v4-pro qwen-3.8-max)
+fi
 
 export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
 for key in "${MODELS[@]}"; do
-  wire="${WIRE[$key]:-$key}"
+  wire="$key"
   echo "=== $key ($wire) ==="
   harbor run -p "$TASK_DIR" \
     -a scitrace_harbor.agent:ScientificTraceAgent \

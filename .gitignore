@@ -27,3 +27,17 @@ runs/
 .idea/
 .vscode/
 *.swp
+
+# Local benchmark trials, judge reports and task artifacts
+jobs/
+bench_runs_*/
+score_summary.csv
+score_answer_*.md
+score_trace_*.md
+scientific_trace.json
+trajectory.json
+science-events.jsonl
+answer.txt
+checkpoint.json
+run_meta.json
+results/

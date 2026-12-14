@@ -1,48 +1,40 @@
-# Organic Synthesis Scientific Evaluation
+# Answers Are Not Enough: Process-Aware Evaluation of Large Language Model Chemistry Agents
 
-An evaluation suite for scientific reasoning in organic synthesis. The repository
-holds four modules: an implemented scientific workflow plugin, evaluation prompts,
-and two reserved modules.
+A chemistry agent can submit a plausible answer even when its calculations lack validation. We evaluate the final answer and the documented research process separately. Dynamic Scientific Rubrics (DSRs) define task-specific criteria for the answer. Scientific Trace records the agent’s plans, tool calls, and observations for independent process evaluation.
 
-| Module | Status | Purpose |
-|---|---|---|
-| [`scientific-trace/`](scientific-trace/) | **Implemented** | DeepSeek Harness plugin exposing `scientific_run`: a four-stage scientific workflow with evidence-linked traces. |
-| [`dsr/`](dsr/) | Reserved | Deep synthesis reasoning. Not yet specified. |
-| [`judge/`](judge/) | Prompts available | Separate model-based scoring of answer quality and execution-trace quality. |
-| [`example/`](example/) | Reserved | Worked examples and task fixtures. Not yet specified. |
+We evaluated eight models on ChemHorizon, a collection of 60 tasks across five areas of chemistry. The number of scored tasks ranged from 34 to 60 per model.
 
-The `dsr/` and `example/` directories contain placeholder READMEs so the module
-layout is fixed before their scope is decided. The `judge/` directory contains
-evaluation prompts and usage documentation; an automated evaluator runner is not
-yet implemented.
+## Where to start
 
-## Install the plugin
+Inspect a trace in [example/](example/). Read the two scoring prompts in [judge/](judge/). Recalculate the benchmark results in [ChemHorizon/](ChemHorizon/) and the rubric validation statistics in [dsr/](dsr/). See [scientific-trace/](scientific-trace/) for the plugin and its adapters.
 
-The plugin lives in a subdirectory, so the install spec names that directory with
-pnpm's `path:` parameter. Pin the full 40-character commit:
+| Paper | Repository materials |
+|---|---|
+| §2.2, §3.4.1, Table 6 and Figure 7 | [Rubric validation using Table S8](dsr/) |
+| §2.3 and Figure 1C | [Scientific Trace workflow](scientific-trace/) and [offline example](example/) |
+| §2.4 and Tables S14–S15 | [Answer and trace evaluation prompts](judge/) |
+| §2.5, Table 1, Figure 2 and Tables S2, S11–S12 | [Task scores, coverage and aggregation precision](ChemHorizon/) |
 
-```text
-git+https://github.com/<owner>/organic-synthesis-scientific-evaluation.git#<commit>&path:/scientific-trace
-```
+## Offline checks
 
-From a shell:
+Use Python 3.10 or later for the analyses. For the example and plugin tests, also install Node.js 24.9 or later with npm and make python3 available on PATH. Run these commands from the repository root.
 
 ```sh
-dsh plugin --profile <your-profile> add "git+https://github.com/<owner>/organic-synthesis-scientific-evaluation.git#<commit>&path:/scientific-trace"
+python3 ChemHorizon/benchmark.py
+python3 dsr/validate.py
+node example/run.mjs
+python3 -m unittest discover -s tests
+(cd scientific-trace && npm test)
 ```
 
-Configuration is required before the tool runs. See
-[`scientific-trace/README.md`](scientific-trace/README.md).
+The example uses scripted model decisions, a real Python tool and a small teaching
+rubric. It prints an itemized score and the path to the generated trace.
+All five commands work without an API key.
 
-## Repository conventions
+## Scope
 
-- Each module is self-contained and documents its scope in a README. Executable
-  modules include their own `package.json` and tests; `judge/` currently contains
-  prompts and documentation only.
-- The plugin is the only module published to a package registry, and even it is
-  distributed from Git today. The others are not packages yet.
-- Nothing in this repository may contain API keys, task answers, or run artifacts.
+This release supports inspection of the scoring protocol and recalculation of selected results from archived scores. It excludes the full task environments, raw model runs, hidden task rubrics, the original Codex CLI launch configuration, and the fine-tuning pipeline.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+See [LICENSE](LICENSE) for the MIT License. Third-party materials remain subject to their respective terms.

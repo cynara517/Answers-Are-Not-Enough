@@ -1,7 +1,7 @@
 {
   "name": "dsh-scientific-agent",
   "version": "0.1.0",
-  "description": "A four-stage scientific workflow with evidence-linked traces, portable core, and a DeepSeek Harness adapter.",
+  "description": "Adds scientific_run, a tool that plans a task, selects and executes tools, and saves a trace linked to the underlying events.",
   "type": "module",
   "license": "MIT",
   "main": "./src/plugin.js",

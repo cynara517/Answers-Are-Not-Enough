@@ -1,10 +1,7 @@
 # Scientific Trace
 
-**一个会记录"每一步为什么这样做"的科学推理 agent，而不只是记录"跑了什么"。**
-
-多数 agent 框架给出的是一条扁平的 ATIF 轨迹：prompt、工具调用、观察结果依次排列。
-这足以回放一次运行，却不足以评判其中的科学性。Scientific Trace 让 agent 按显式的四阶段
-循环工作，并在 ATIF 文件之外再写一份结构化记录：
+Scientific Trace 在执行中请求结构化计划和工具选择，将模型输出、工具调用及观察结果
+写入可相互核对的 Scientific Trace 和 ATIF 记录。四阶段工作流如下。
 
 ```text
 经验规划  →  计划与工具选择  →  Python 执行  →  检查点与路由
@@ -17,12 +14,11 @@ reference_cases_used planning_rationale    runtime_metrics
                     alternative_considered
 ```
 
-模型每一步行动之前都必须先填出这样一个 JSON 对象；记录文件
-`scientific_trace.json` 为每一步保留原始 prompt、原始回复、token 数和延迟。
-配合评分量规（见 [`../judge/trace_scoring_prompt.md`](../judge/trace_scoring_prompt.md)），
-评审模型就可以对**科学方法的质量**打分——这是裸 ATIF 日志做不到的。
+[执行核心](src/core.js) 检查初始计划、工具名和调用参数。
+[提示词](src/prompts.js) 还会请求决策依据等字段，这些字段可能缺失。
+检查点负责保存进度和决定下一步，独立的[轨迹评分](../judge/trace_scoring_prompt.md)在运行结束后进行。
 
-它有两种运行方式：
+主实验使用 Codex CLI。此处提供两种宿主集成方式和一个独立运行程序。离线演示见[教学示例](../example/)。
 
 | | **1 · Harbor** | **2 · DeepSeek Harness** |
 |---|---|---|
@@ -43,15 +39,17 @@ reference_cases_used planning_rationale    runtime_metrics
 Node.js 由 agent 在任务容器**内部**安装，宿主机不需要。
 
 ```sh
-git clone https://github.com/cynara517/organic-synthesis-scientific-evaluation.git
-export PYTHONPATH=$PWD/organic-synthesis-scientific-evaluation/scientific-trace/harbor
+# 从仓库根目录运行
+# 请先在本地环境中设置 SCI_BASE_URL 和 SCI_API_KEY。
+GATEWAY_HOST="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.urlsplit(sys.argv[1]).hostname)' "$SCI_BASE_URL")"
+export PYTHONPATH="$PWD/scientific-trace/harbor"
 
 harbor run -p /path/to/catalaphile-harbor \
   -a scitrace_harbor.agent:ScientificTraceAgent \
   -m openai/claude-fable-5.1 --ak model_key=claude-fable-5.1 \
   --ae HARBOR_TASK_DIR=/path/to/catalaphile-harbor \
-  --ae SCI_BASE_URL=https://<网关>/v1 --ae SCI_API_KEY=... \
-  --allow-agent-host <网关域名>
+  --ae SCI_BASE_URL="$SCI_BASE_URL" --ae SCI_API_KEY="$SCI_API_KEY" \
+  --allow-agent-host "$GATEWAY_HOST"
 ```
 
 过程：
@@ -81,10 +79,11 @@ agent 选项（`--ak key=value`）：`model_key`、`wire_model`、`question`、
 或把 Node 预装进题包镜像并传 `--ak skip_install=true`。
 
 `harbor/run_catalaphile.sh` 对一组模型逐个跑同一题；`harbor/collect_runs.py` 把
-Harbor 作业输出整理成 `bench_runs_1/<model>/<question>/` 布局，答案分为 `reward × 100`。
+Harbor 作业输出整理成 `bench_runs_<n>/<model>/<question>/` 布局，答案分为 `reward × 100`。
 
-真实 Harbor 题包的完整示例（含验证通过的 `reward 1.0` 运行）见
-[`../example/catalaphile-harbor`](../example/catalaphile-harbor)。
+同一模型和题目的多次运行按原始路径排序，分别保存在 `bench_runs_<n>` 下。
+请使用新的收集目录，原始路径可在汇总 CSV 查阅。催化题包需自行提供。
+仓库提供可直接运行的[离线示例](../example/)。
 
 ### 独立运行（不经 Harbor，也不经 Harness）
 
@@ -93,7 +92,7 @@ Harbor 作业输出整理成 `bench_runs_1/<model>/<question>/` 布局，答案�
 ```sh
 python3 bin/harbor-task-to-scitrace.py /path/to/harbor-task /tmp/task --workdir /tmp/app
 SCI_PLUGIN_DIR=$PWD SCI_TASK_DIR=/tmp/task SCI_LOG_DIR=/tmp/log \
-SCI_MODEL=claude-fable-5.1 SCI_BASE_URL=https://<网关>/v1 SCI_API_KEY=... \
+SCI_MODEL=claude-fable-5.1 SCI_BASE_URL="$SCI_BASE_URL" SCI_API_KEY="$SCI_API_KEY" \
 node bin/run-scitrace.mjs
 ```
 
@@ -106,11 +105,12 @@ node bin/run-scitrace.mjs
 **需要。** Node.js ≥ 24.9；DeepSeek Harness 0.2.2-rc.1（清单也接受 0.2.1-rc.2 及后续
 0.2.x）；Python ≥ 3.10 及任务工具所需依赖；Harness 中已配置好模型 provider。
 
-**安装**：在 *插件 → 添加插件* 粘贴，或在终端：
+请在使用 HTTPS 远程地址的 Git 仓库中设置 `DSH_PROFILE` 为配置名称，并选择远程已有的提交。
 
 ```sh
-dsh plugin --profile <profile> add \
-  "git+https://github.com/cynara517/organic-synthesis-scientific-evaluation.git#<40位commit>&path:/scientific-trace"
+repo="$(git remote get-url origin)"
+commit="$(git rev-parse HEAD)"
+dsh plugin --profile "$DSH_PROFILE" add "git+$repo#$commit&path:/scientific-trace"
 ```
 
 `path:/scientific-trace` 选中 monorepo 中的本目录。请固定到完整 commit。
@@ -141,7 +141,7 @@ dsh plugin --profile <profile> add \
 {"task": "minimal"}
 ```
 
-它会计算 3、6、9 的均值与样本标准差，并在运行日志目录写出 `results/summary.json`。
+它会计算 3、6、9 的均值与样本标准差，并在任务目录写出 `results/summary.json`。每次运行请使用新的任务副本。
 可选的 `run_id` 用于恢复上一次运行。凭据留在 Harness 中，不要作为工具参数传入。
 
 ---
@@ -166,8 +166,7 @@ my-task/
 会被拒绝而非过滤。Python 模块状态跨调用保留（任务级 REPL）。`requiredArtifacts` 是任务目录
 内的 JSON 文件，最终答案被接受前必须存在且可解析。
 
-`tasks/harbor-generic/` 存放 Harbor 运行用的通用工具集与 prompt 模板。模板复刻了早期
-基准 runner 的措辞，使两边产出的轨迹在同一评分量规下可比。
+`tasks/harbor-generic/` 存放 Harbor 运行用的通用工具集与 prompt 模板。[Harbor 模板](tasks/harbor-generic/prompt_templates.json)和[默认模板](src/prompts.js)措辞不同，比较运行结果时请记录所用模板。
 
 ## 轨迹与恢复
 
@@ -195,9 +194,8 @@ npm test                                           # 18 个核心测试
 DSH_HOST_DIR=/path/to/test-host node test/host-integration.mjs
 ```
 
-已验证：`examples/minimal` 走通两条路径；`example/catalaphile-harbor` 的 Harbor 题包
-经转换、端到端运行并由其自带 verifier 判为 `reward 1.0`；Harbor agent 类在 Harbor 0.26.0
-下可加载。尚未在真实主机上的 Docker 中执行 `harbor run`。实际检查状态见 `VERIFICATION.json`。
+请在 `scientific-trace/` 下运行以上命令。第二条命令需要独立的 Harness 环境。
+[VERIFICATION.json](VERIFICATION.json) 记录特定版本的历史检查，未覆盖当前版本的 Docker 或 Codex CLI 运行。
 
 ## 目录
 

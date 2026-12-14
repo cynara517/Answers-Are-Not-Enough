@@ -3,11 +3,13 @@
 
     python3 collect_runs.py <jobs_dir> <out_dir>
 
-Produces  <out_dir>/bench_runs_1/<model_key>/catalaphile/{scientific_trace.json,
+Produces  <out_dir>/bench_runs_<n>/<model_key>/<question>/{scientific_trace.json,
 trajectory.json, answer.txt, run_meta.json, agent_status.json, run.log,
 results/answer.json, results/geometries/*.xyz, reward.json}
 and <out_dir>/score_summary.csv with reward (0-1) and answer_score_100.
 """
+from collections import Counter
+from decimal import Decimal
 import csv
 import json
 import shutil
@@ -16,15 +18,31 @@ from pathlib import Path
 
 jobs_dir, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
 rows = []
-for results in sorted(jobs_dir.glob("*/*/results.json")):
-    trial = results.parent
+# Number trials within each model/question in stable path order.
+counts = Counter()
+trials = sorted({p.parent for pattern in ("*/*/result.json", "*/*/results.json")
+                 for p in jobs_dir.glob(pattern)})
+if not trials:
+    sys.exit("No Harbor trial results found under <jobs_dir>/<job>/<trial>/")
+if (out_dir / "score_summary.csv").exists():
+    sys.exit("Choose a fresh output directory to preserve earlier runs")
+for trial in trials:
+    results = trial / "results.json"
+    if not results.exists():
+        results = trial / "result.json"
     res = json.loads(results.read_text())
     cfg = json.loads((trial / "config.json").read_text())
     kw = (cfg.get("agent") or {}).get("kwargs") or {}
     model_key = kw.get("model_key") or (cfg.get("agent") or {}).get("model_name", "unknown").split("/")[-1]
     question = kw.get("question", "catalaphile")
-    dst = out_dir / "bench_runs_1" / model_key / question
-    (dst / "results").mkdir(parents=True, exist_ok=True)
+    for part in (model_key, question):
+        if not part or part in (".", "..") or Path(part).name != part:
+            raise ValueError(f"Invalid model or question label: {part!r}")
+    counts[model_key, question] += 1
+    run = counts[model_key, question]
+    dst = out_dir / f"bench_runs_{run}" / model_key / question
+    dst.mkdir(parents=True, exist_ok=False)
+    (dst / "results").mkdir()
     agent_dir = trial / "agent"
     for name in ("scientific_trace.json", "trajectory.json", "answer.txt", "run_meta.json",
                  "agent_status.json", "run.log", "science-events.jsonl", "runner.stdout.log"):
@@ -43,7 +61,7 @@ for results in sorted(jobs_dir.glob("*/*/results.json")):
     reward = None
     vr = trial / "verifier" / "reward.json"
     if vr.exists():
-        reward = json.loads(vr.read_text()).get("reward")
+        reward = json.loads(vr.read_text(), parse_float=Decimal).get("reward")
         shutil.copy2(vr, dst / "reward.json")
     for extra in ("verifier/test-stdout.txt", "verifier/report.json", "verifier/checker.log"):
         if (trial / extra).exists():
@@ -52,8 +70,8 @@ for results in sorted(jobs_dir.glob("*/*/results.json")):
     if (dst / "run_meta.json").exists():
         meta = json.loads((dst / "run_meta.json").read_text())
     rows.append({
-        "model": model_key, "question": question, "run": 1,
-        "reward": reward, "answer_score_100": None if reward is None else round(float(reward) * 100, 2),
+        "model": model_key, "question": question, "run": run,
+        "reward": reward, "answer_score_100": None if reward is None else Decimal(str(reward)) * 100,
         "outcome": meta.get("outcome"), "steps_used": meta.get("steps_used"),
         "wall_sec": meta.get("wall_sec"), "exception": (res.get("exception_info") or {}).get("exception_type"),
         "trial_dir": str(trial),

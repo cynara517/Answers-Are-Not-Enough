@@ -1,7 +1,8 @@
-# Judge
+# Evaluation protocol
 
-Model-based evaluation prompts for completed benchmark task runs. Answer quality
-and execution-trace quality are scored separately, each out of 100 points.
+Only runs that pass the study’s pre-judging verification proceed to model-based scoring. For the catalysis task CAT01, the programmatic reward multiplied by 100 determines ANS. The judges assess ST separately.
+
+For each run with model-based answer grading, Gemini-3.8-Flash and Grok-4.6 independently assess the final answer (ANS) and the Scientific Trace (ST). Each score ranges from 0 to 100. We average the two judges’ scores separately for each metric.
 
 ## Prompts
 
@@ -17,6 +18,8 @@ instruction compliance (20). Answer quality alone does not determine trace quali
 
 ## Inputs
 
+The answer judge reads rubrics.md, answer.txt, and the submitted results. The trace judge reads scientific_trace.json and uses the final outputs to check consistency. The fixed trace rubric applies across tasks.
+
 Each evaluation operates in one concrete task-run directory, typically containing:
 
 ```text
@@ -27,12 +30,6 @@ Each evaluation operates in one concrete task-run directory, typically containin
 ├── results/
 └── run_meta.json
 ```
-
-- Answer evaluation reads `rubrics.md`, `answer.txt`, and relevant result files.
-- Trace evaluation reads `scientific_trace.json`; it uses the answer and results
-  only to check consistency, not to rescore the scientific answer.
-- Both prompts inspect run metadata when available. Alternative metadata filenames,
-  missing-file handling, deductions, and caps are specified in the prompts.
 
 ## Usage
 
@@ -56,9 +53,11 @@ Keep answer and trace scores separate. Review the cited evidence and applied
 rules when auditing a score. Evaluation rubrics are used after task execution;
 hidden scoring materials must not be exposed to the model performing the task.
 
-## Status
+## Reporting
 
-This directory contains prompts and documentation. It does not yet include an
-automated evaluator runner, model API integration, or a packaged entry point.
-Keep task answers, run artifacts, generated reports, and API keys out of this
-repository.
+For Figure 6D, planning, tool use, and evidence have maxima of 15, 20, and 20 points. Error recovery, efficiency, and integrity together contribute up to 45 points for robustness and delivery. Each group is normalized by its maximum.
+
+Apply the most restrictive applicable cap to each judge’s total ST score before averaging.
+The [offline example](../example/) illustrates answer grading on a teaching task.
+The [benchmark analysis](../ChemHorizon/) starts from archived scores. The
+pre-judging verifier and automated model judges are outside this release.
