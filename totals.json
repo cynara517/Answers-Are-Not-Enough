@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "ChemHorizon-forum",
+  "modelVotes": 0,
+  "reviewVotes": 0,
+  "plan": {},
+  "execute": {},
+  "evidence": {},
+  "sound": {
+    "reference": 0,
+    "generated": 0,
+    "tie": 0,
+    "unknown": 0
+  },
+  "adopt": {
+    "reference": 0,
+    "generated": 0,
+    "both": 0,
+    "neither": 0,
+    "unknown": 0
+  }
+}
