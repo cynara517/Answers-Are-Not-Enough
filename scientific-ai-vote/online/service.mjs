@@ -1,0 +1,75 @@
+const fields=['chem','materials','life','medicine','physics','math','cs','eng','other'];
+const metrics=['plan','execute','evidence'];
+const day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
+const urlBase='https://chemhorizon-vote.fairynote32768.chatgpt.site';
+const site='https://cynara517.github.io';
+const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
+const invalid=()=>json({error:'invalid'},400);
+function ballot(b){
+ if(b?.agree!==true || !fields.includes(b.field) || !Array.isArray(b.known) ||
+    !b.known.length || b.known.length>models.length || !b.known.every(m=>models.includes(m)) ||
+    new Set(b.known).size!==b.known.length || !Array.isArray(b.picks) || b.picks.length!==3 ||
+    !b.picks.some(Boolean) || !b.picks.every(m=>m===''||b.known.includes(m)) ||
+    typeof b.id!=='string' || !/^[a-f0-9]{32}$/.test(b.id))return null;
+ const items=[['total','n'],...b.known.map(m=>['known',m])];
+ b.picks.forEach((m,i)=>{if(m)items.push([metrics[i],m])});
+ return items;
+}
+async function vote(request,db){
+ if(request.headers.get('content-type')?.split(';')[0]!=='application/json' ||
+    Number(request.headers.get('content-length'))>4096)return invalid();
+ let b;
+ try{
+  const text=await request.text();
+  if(text.length>4096)return invalid();
+  b=JSON.parse(text);
+ }catch{return invalid()}
+ const pairs=ballot(b);
+ if(!pairs)return invalid();
+ const now=Math.floor(Date.now()/1000), stamp=day();
+ const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.id))),x=>x.toString(16).padStart(2,'0')).join('');
+ const stmt=db.prepare('INSERT INTO poll_counts(day,field,metric,item,n) VALUES(?,?,?,?,1) ON CONFLICT(day,field,metric,item) DO UPDATE SET n=n+1');
+ try{
+  // D1 executes the batch atomically. A duplicate receipt aborts every increment.
+  await db.batch([db.prepare('DELETE FROM poll_receipts WHERE expires <= ?').bind(now),
+   db.prepare('INSERT INTO poll_receipts(id,expires) VALUES(?,?)').bind(id,now+86400),
+   ...pairs.map(([k,m])=>stmt.bind(stamp,b.field,k,m))]);
+ }catch(e){
+  if(await db.prepare('SELECT id FROM poll_receipts WHERE id=?').bind(id).first())return json({ok:true,retry:true});
+  throw e;
+ }
+ return json({ok:true});
+}
+async function stats(url,db){
+ const f=url.searchParams.get('field')||'all',d=url.searchParams.get('day')||'all';
+ if(![...fields,'all'].includes(f)||!['today','all','2026-12-18'].includes(d))return invalid();
+ const conditions=[],params=[];
+ if(f!=='all'){conditions.push('field=?');params.push(f)}
+ if(d!=='all'){conditions.push('day=?');params.push(d==='today'?day():d)}
+ const where=conditions.length?' WHERE '+conditions.join(' AND '):'';
+ const rows=await db.prepare('SELECT metric,item,SUM(n) AS votes FROM poll_counts'+where+' GROUP BY metric,item').bind(...params).all();
+ const days=await db.prepare("SELECT day,SUM(n) AS n FROM poll_counts"+where+(where?' AND ':' WHERE ')+"metric='total' GROUP BY day ORDER BY day").bind(...params).all();
+ return json({rows:rows.results,days:days.results,today:day()});
+}
+export default {async fetch(request,env){
+ const url=new URL(request.url),path=url.pathname,origin=request.headers.get('Origin');
+ const allowed=!origin||[url.origin,site,urlBase].includes(origin);
+ if(!allowed && request.method!=='GET')return new Response('Forbidden',{status:403});
+ let response;
+ try{
+  if(request.method==='OPTIONS')response=new Response(null,{status:204});
+  else if(request.method==='POST'&&path==='/api/vote')response=await vote(request,env.DB);
+  else if(request.method==='GET'&&path==='/api/stats')response=await stats(url,env.DB);
+  else if(['GET','HEAD'].includes(request.method)&&Object.hasOwn(files,path)){
+   const [mime,data]=files[path];
+   response=new Response(request.method==='HEAD'?null:data,{headers:{'Content-Type':mime+'; charset=UTF-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+  }else response=json({error:'not found'},404);
+ }catch{return json({error:'unavailable'},503)}
+ if(allowed&&origin){
+  response.headers.set('Access-Control-Allow-Origin',origin);
+  response.headers.set('Vary','Origin');
+  response.headers.set('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers','Content-Type');
+ }
+ return response;
+}};

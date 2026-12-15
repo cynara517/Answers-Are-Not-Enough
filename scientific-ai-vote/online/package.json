@@ -1,0 +1,1 @@
+{"name":"chemhorizon-poll","private":true,"type":"module","scripts":{"test":"node bundle.mjs && node test.mjs"}}
