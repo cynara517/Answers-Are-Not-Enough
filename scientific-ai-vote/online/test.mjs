@@ -23,5 +23,10 @@ if(!process.env.LOCAL_PREVIEW){
  assert.equal((await get()).rows.length,5);
  assert.equal((await post({...form,id:'b'.repeat(32)})).status,200);
  assert.equal((await get()).days[0].n,2);
+ const review={field:'review',id:form.id,picks:['reference','generated'],agree:true};
+ assert.equal((await post({...review,picks:['both','tie']})).status,400);
+ assert.equal((await post(review)).status,200);
+ assert.equal((await get('?field=review')).days[0].n,1);
+ assert.equal((await get()).days[0].n,2);
  console.log('Voting, consent, allowed models, duplicate handling, dates and fields passed');
 }

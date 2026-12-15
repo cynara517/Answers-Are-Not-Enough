@@ -6,6 +6,13 @@ const site='https://cynara517.github.io';
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 const invalid=()=>json({error:'invalid'},400);
 function ballot(b){
+ if(b?.field==='review'){
+  if(b.agree!==true||typeof b.id!=='string'||!/^[a-f0-9]{32}$/.test(b.id)||
+   !Array.isArray(b.picks)||b.picks.length!==2||
+   !['reference','generated','tie','unknown'].includes(b.picks[0])||
+   !['reference','generated','both','neither','unknown'].includes(b.picks[1]))return null;
+  return [['total','n'],['sound',b.picks[0]],['adopt',b.picks[1]]];
+ }
  if(b?.agree!==true || !fields.includes(b.field) || !Array.isArray(b.known) ||
     !b.known.length || b.known.length>models.length || !b.known.every(m=>models.includes(m)) ||
     new Set(b.known).size!==b.known.length || !Array.isArray(b.picks) || b.picks.length!==3 ||
@@ -27,7 +34,7 @@ async function vote(request,db){
  const pairs=ballot(b);
  if(!pairs)return invalid();
  const now=Math.floor(Date.now()/1000), stamp=day();
- const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.id))),x=>x.toString(16).padStart(2,'0')).join('');
+ const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((b.field==="review"?"review:":"")+b.id))),x=>x.toString(16).padStart(2,'0')).join('');
  const stmt=db.prepare('INSERT INTO poll_counts(day,field,metric,item,n) VALUES(?,?,?,?,1) ON CONFLICT(day,field,metric,item) DO UPDATE SET n=n+1');
  try{
   // D1 executes the batch atomically. A duplicate receipt aborts every increment.
@@ -42,9 +49,9 @@ async function vote(request,db){
 }
 async function stats(url,db){
  const f=url.searchParams.get('field')||'all',d=url.searchParams.get('day')||'all';
- if(![...fields,'all'].includes(f)||!['today','all','2026-12-18'].includes(d))return invalid();
+ if(![...fields,'review','all'].includes(f)||!['today','all','2026-12-18'].includes(d))return invalid();
  const conditions=[],params=[];
- if(f!=='all'){conditions.push('field=?');params.push(f)}
+ if(f!=='all'){conditions.push('field=?');params.push(f)}else conditions.push("field <> 'review'")
  if(d!=='all'){conditions.push('day=?');params.push(d==='today'?day():d)}
  const where=conditions.length?' WHERE '+conditions.join(' AND '):'';
  const rows=await db.prepare('SELECT metric,item,SUM(n) AS votes FROM poll_counts'+where+' GROUP BY metric,item').bind(...params).all();
