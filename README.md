@@ -11,7 +11,7 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 <td width="50%" valign="top">
 <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><img src="scientific-ai-vote/model-vote.svg" width="400" alt="科研模型投票 · Vote on research models"></a>
 <p><strong>做科研时，你最信任哪个模型？</strong></p>
-<p>从你熟悉的模型中，为研究规划、工具执行和证据核查各选一个。可以跳过不确定的选项。</p>
+<p>规划研究、调用工具、核查证据，你会把每一步交给哪个模型？不确定的可以跳过。</p>
 <p>Scientific Trace follows how an agent plans, uses tools and checks evidence. Which model do you trust most at each step?</p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><strong>开始投票</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en"><strong>Vote in English</strong></a></p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=zh">模型榜单</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=en">Live rankings</a></p>
@@ -19,8 +19,8 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 <td width="50%" valign="top">
 <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><img src="scientific-ai-vote/rubric-review.svg" width="400" alt="评分细则盲评 · Compare two rubrics"></a>
 <p><strong>同一道光化学题，你会用哪套标准打分？</strong></p>
-<p>盲评两套评分细则，比较科学合理性和实际采用意愿。提交后揭晓哪套由专家编写，哪套由 DSR 生成。</p>
-<p>Compare two rubrics for one photochemistry problem. Decide which is scientifically sound and which you would use before seeing their sources.</p>
+<p>哪套更科学？你更愿意采用哪套？提交后揭晓哪套由专家编写，哪套由 DSR 生成。</p>
+<p>Compare an expert rubric with a DSR on one photochemistry problem. Choose before learning which is which.</p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><strong>开始盲评</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=en"><strong>Review in English</strong></a></p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=zh">盲评统计</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=en">Live preferences</a></p>
 </td>
