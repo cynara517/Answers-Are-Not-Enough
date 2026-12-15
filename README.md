@@ -27,6 +27,12 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 </tr>
 </table>
 
+**[查看会场投票汇总 · View forum results ↗](https://github.com/cynara517/Answers-Are-Not-Enough/tree/forum-results)**
+
+现场请连接同一 Wi-Fi，扫描主持电脑上的二维码投票，无需登录。电脑即时计票，每两分钟检查并同步新票。现场与线上投票分别统计，仓库只显示汇总，自填模型合并展示。
+
+At the poster, join the same Wi-Fi and scan the codes on the host laptop. No sign-in is needed. Local results update immediately. The host checks for new votes every two minutes and publishes on-site totals separately, with write-ins grouped together.
+
 These voluntary polls report community preferences. Participants may add other models by name. For the paper’s results, see the [eight-model benchmark](ChemHorizon/) and [rubric agreement across 15 questions](dsr/).
 
 两项投票展示参与者的个人偏好。可补填列表外的模型，新增模型仅参与社区投票，单题盲评结果不能推算论文中的整体评分一致率。
