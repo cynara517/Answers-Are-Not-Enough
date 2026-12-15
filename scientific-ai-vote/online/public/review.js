@@ -44,16 +44,16 @@ async function send(){
  if(waiting||done)return;
  if(!answers.every(Boolean)||!agreed){$('err').textContent=t('请完成两次选择并勾选同意，或直接查看解析。','Choose twice and confirm consent, or reveal without voting.');return}
  const picks=answers.map(v=>v==='A'||v==='B'?submitted[order['AB'.indexOf(v)]]:v);
- const k='ch-review-once-v1';
- try{id=localStorage.getItem(k)||id}catch{}
- id=id||crypto.randomUUID().replaceAll('-','');
- try{localStorage.setItem(k,id)}catch{}
  waiting=true;document.querySelectorAll('main input,main button').forEach(b=>b.disabled=true);
  try{
-  const r=await fetch(api+'/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field:'review',picks,id,agree:true}),signal:AbortSignal.timeout(20000)});
-  const data=await r.json();if(!r.ok||!data.ok)throw Error();
+  $('err').textContent='';
+  $('submit').textContent=t('正在提交…','Submitting…');
+  id=id||submissions.receipt('ch-review-once-v1');
+  const data=await submissions.send(api+'/api/vote',{field:'review',picks,id,agree:true},()=>{
+   $('submit').textContent=t('正在用同一凭据重试…','Retrying with the same receipt…');
+  });
   duplicate=data.retry;done=true;draw();scrollTo(0,0);
- }catch{draw();$('err').textContent=t('提交未确认，请重试。','Vote unconfirmed. Please retry.')}
+ }catch(e){draw();$('err').textContent=submissions.message(e,t)}
  finally{waiting=false}
 }
 function summary(){
@@ -64,7 +64,7 @@ function summary(){
 }
 async function refresh(){
  if(waiting||document.hidden)return;waiting=true;
- try{const r=await fetch(api+'/api/stats?field=review',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();results=await r.json();summary()}
+ try{results=await submissions.request(api+'/api/stats?field=review',{cache:'no-store'},30000);summary()}
  catch{$('update').textContent=t('数据暂不可用，正在重试。','Connection lost. Retrying.')}
  finally{waiting=false}
 }

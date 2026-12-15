@@ -14,9 +14,17 @@ const post=(b,origin='https://cynara517.github.io')=>handle(new Request('https:/
 const get=async(q='')=>(await handle(new Request('https://example.org/api/stats'+q))).json();
 if(!process.env.LOCAL_PREVIEW){
  assert.deepEqual((await get()).rows,[]);
+ const plain=(body,path='',origin='https://cynara517.github.io')=>handle(new Request('https://example.org/api/'+(path||'vote'),{method:'POST',headers:{Origin:origin,'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body)}));
+ assert.equal((await plain(form,'','https://example.net')).status,403);
+ assert.equal((await plain({...form,agree:false})).status,400);
+ assert.deepEqual(await (await plain(form,'check')).json(),{validated:true,counted:false});
+ assert.deepEqual((await get()).rows,[]);
+ const fail=await worker.fetch(new Request('https://example.org/api/vote',{method:'POST',headers:{Origin:'https://cynara517.github.io','Content-Type':'text/plain'},body:JSON.stringify(form)}),{DB:null});
+ assert.equal(fail.status,503);
+ assert.equal(fail.headers.get('Access-Control-Allow-Origin'),'https://cynara517.github.io');
  for(const b of [{agree:false},{field:'bad'},{known:[]},{picks:['','','']},{picks:['other','','']}])assert.equal((await post({...form,...b})).status,400);
  assert.equal((await post(form,'https://example.net')).status,403);
- assert.equal((await post(form)).status,200);
+ assert.equal((await plain(form)).status,200);
  assert.equal((await (await post(form)).json()).retry,true);
  assert.equal((await get('?day=today&field=chem')).days[0].n,1);
  assert.equal((await get('?field=physics')).rows.length,0);
@@ -25,7 +33,7 @@ if(!process.env.LOCAL_PREVIEW){
  assert.equal((await get()).days[0].n,2);
  const review={field:'review',id:form.id,picks:['reference','generated'],agree:true};
  assert.equal((await post({...review,picks:['both','tie']})).status,400);
- assert.equal((await post(review)).status,200);
+ assert.equal((await plain(review)).status,200);
  assert.equal((await get('?field=review')).days[0].n,1);
  assert.equal((await get()).days[0].n,2);
  const catalog=JSON.parse(readFileSync('public/models.json','utf8'));

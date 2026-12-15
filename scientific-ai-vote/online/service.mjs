@@ -25,7 +25,11 @@ function ballot(b){
  return items;
 }
 async function vote(request,db){
- if(request.headers.get('content-type')?.split(';')[0]!=='application/json' ||
+ const type=request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+ // A plain UTF-8 body avoids a second network round trip for GitHub Pages.
+ // Only the explicitly allowed origins may use this browser submission format.
+ if(!['application/json','text/plain'].includes(type)||
+    (type==='text/plain'&&!request.headers.get('origin'))||
     Number(request.headers.get('content-length'))>4096)return invalid();
  let b;
  try{
@@ -35,6 +39,11 @@ async function vote(request,db){
  }catch{return invalid()}
  const pairs=ballot(b);
  if(!pairs)return invalid();
+ // Read-only validation never inserts a receipt or a count.
+ if(new URL(request.url).pathname==='/api/check'){
+  await db.prepare('SELECT COUNT(*) AS available FROM poll_counts WHERE 0').bind().first();
+  return json({validated:true,counted:false});
+ }
  const now=Math.floor(Date.now()/1000), stamp=day();
  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((b.field==="review"?"review:":"")+b.id))),x=>x.toString(16).padStart(2,'0')).join('');
  const stmt=db.prepare('INSERT INTO poll_counts(day,field,metric,item,n) VALUES(?,?,?,?,1) ON CONFLICT(day,field,metric,item) DO UPDATE SET n=n+1');
@@ -78,18 +87,19 @@ export default {async fetch(request,env){
  let response;
  try{
   if(request.method==='OPTIONS')response=new Response(null,{status:204});
-  else if(request.method==='POST'&&path==='/api/vote')response=await vote(request,env.DB);
+  else if(request.method==='POST'&&(path==='/api/vote'||path==='/api/check'))response=await vote(request,env.DB);
   else if(request.method==='GET'&&path==='/api/stats')response=await stats(url,env.DB);
   else if(['GET','HEAD'].includes(request.method)&&Object.hasOwn(files,path)){
    const [mime,data]=files[path];
    response=new Response(request.method==='HEAD'?null:data,{headers:{'Content-Type':mime+'; charset=UTF-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
   }else response=json({error:'not found'},404);
- }catch{return json({error:'unavailable'},503)}
+ }catch{response=json({error:'unavailable'},503)}
  if(allowed&&origin){
   response.headers.set('Access-Control-Allow-Origin',origin);
   response.headers.set('Vary','Origin');
   response.headers.set('Access-Control-Allow-Methods','GET, POST, OPTIONS');
   response.headers.set('Access-Control-Allow-Headers','Content-Type');
+  response.headers.set('Access-Control-Max-Age','600');
  }
  return response;
 }};

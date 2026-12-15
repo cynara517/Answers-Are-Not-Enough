@@ -95,13 +95,6 @@ function choices(){
  dimensions.forEach(([k],i)=>{$(k).disabled=!known.length;$(k).onchange=e=>picks[i]=e.target.value});
 }
 let receipt;
-function key(){
- if(receipt)return receipt;
- const storageKey='ch-vote-'+new Date(Date.now()+28800000).toISOString().slice(0,10);
- try{receipt=localStorage.getItem(storageKey)}catch{}
- if(!receipt){receipt=crypto.randomUUID().replaceAll('-','');try{localStorage.setItem(storageKey,receipt)}catch{}}
- return receipt;
-}
 async function send(){
  if(busy||done)return;
  if(draft.trim()){
@@ -112,11 +105,15 @@ async function send(){
  }
  busy=true;document.querySelectorAll('main input,main select,button').forEach(el=>el.disabled=true);
  try{
-  const response=await fetch(api+'/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:key(),field,known,picks,agree}),signal:AbortSignal.timeout(15000)});
-  const data=await response.json();if(!response.ok||!data.ok)throw Error();
+  $('err').textContent='';
+  $('send').textContent=t('正在提交…','Submitting…');
+  receipt=receipt||submissions.receipt('ch-vote-'+new Date(Date.now()+28800000).toISOString().slice(0,10));
+  const data=await submissions.send(api+'/api/vote',{id:receipt,field,known,picks,agree},()=>{
+   $('send').textContent=t('正在用同一凭据重试…','Retrying with the same receipt…');
+  });
   done=data.retry?'duplicate':true;draw();scrollTo(0,0);
 
- }catch{busy=false;draw();$('err').textContent=t('提交未确认。请检查连接后重试，同一请求不会重复计票。','Submission unconfirmed. Check your connection and retry. Retries are counted only once.')}
+ }catch(e){busy=false;draw();$('err').textContent=submissions.message(e,t)}
  finally{document.querySelectorAll('[data-lang]').forEach(el=>el.disabled=false)}
 }
 function dashboard(){
@@ -131,8 +128,8 @@ function reset(){last=null;$('graph').innerHTML='';$('status').textContent='';re
 async function refresh(){
  const current=++seq;pending=true;
  try{
-  const r=await fetch(api+'/api/stats?'+new URLSearchParams({field,day}),{cache:'no-store',signal:AbortSignal.timeout(10000)});
-  if(!r.ok)throw Error();const data=await r.json();if(current!==seq)return;
+  const data=await submissions.request(api+'/api/stats?'+new URLSearchParams({field,day}),{cache:'no-store'},30000);
+  if(current!==seq)return;
   last=data;plot();$('status').textContent=t('更新于 ','Updated ')+new Date().toLocaleTimeString(lang);
  }catch{if(current===seq)$('status').textContent=t('连接中断，正在重试。显示的结果可能已过期。','Connection lost. Retrying. Results may be stale.')}finally{if(seq===current)pending=false}
 }
