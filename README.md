@@ -4,6 +4,14 @@ A chemistry agent can submit a plausible answer even when its calculations lack 
 
 We evaluated eight models on ChemHorizon, a collection of 60 tasks across five areas of chemistry. The number of scored tasks ranged from 34 to 60 per model.
 
+## Community poll · 科研模型投票
+
+[中文投票](https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh) · [实时看板](https://cynara517.github.io/Answers-Are-Not-Enough/?board&lang=zh) · [Vote in English](https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en) · [Live results](https://cynara517.github.io/Answers-Are-Not-Enough/?board&lang=en)
+
+Which model would you trust to plan a study, use research tools, or check evidence? Choose one familiar model per question. You can skip any question. The [poll](scientific-ai-vote/online/) reports voluntary preferences separately from the benchmark scores.
+
+欢迎按自己的研究领域投票。每个维度选一个熟悉的模型，也可以跳过。看板统计参与者的主观偏好，和论文中的实测分数分开展示。
+
 ## Where to start
 
 Inspect a trace in [example/](example/). Read the two scoring prompts in [judge/](judge/). Recalculate the benchmark results in [ChemHorizon/](ChemHorizon/) and the rubric validation statistics in [dsr/](dsr/). See [scientific-trace/](scientific-trace/) for the plugin and its adapters.
