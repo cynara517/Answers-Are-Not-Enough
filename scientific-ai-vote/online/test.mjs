@@ -28,5 +28,29 @@ if(!process.env.LOCAL_PREVIEW){
  assert.equal((await post(review)).status,200);
  assert.equal((await get('?field=review')).days[0].n,1);
  assert.equal((await get()).days[0].n,2);
+ const catalog=JSON.parse(readFileSync('public/models.json','utf8'));
+ assert.deepEqual(catalog.slice(0,8),['Claude-fable-5-1','Claude-opus-5','Deepseek-v4-pro','Glm-5.3','GPT-6-astra','Hy4-preview','Kimi-k3','Qwen3.8-max']);
+ assert.equal(new Set(catalog).size,catalog.length);
+ for(const [i,name] of catalog.entries()){
+  const r=await post({...form,field:'math',known:[name],picks:[name,name,name],id:i.toString(16).padStart(32,'0')});
+  assert.equal(r.status,200,name);
+ }
+ const totals=await get('?field=math');
+ for(const name of catalog)for(const metric of ['known','plan','execute','evidence']){
+  assert(totals.rows.some(r=>r.item===name&&r.metric===metric&&r.votes===1),name+' '+metric);
+ }
+ const writeIn=(name,letter)=>post({...form,field:'eng',id:letter.repeat(32),known:[name],picks:[name,'',name]});
+ assert.equal((await writeIn('自研模型 Beta 2.1','c')).status,200);
+ assert.equal((await writeIn('自研模型   BETA 2.1','d')).status,200);
+ assert.equal((await writeIn('gemini neon','e')).status,200);
+ assert.equal((await writeIn('gpt 6.3 astra','f')).status,200);
+ const eng=(await get('?field=eng')).rows.filter(r=>r.metric==='plan');
+ assert.equal(eng.length,3);
+ assert(eng.find(r=>r.item.startsWith('自研模型')).votes===2);
+ for(const m of ['GPT-6.3 Astra','Gemini 4 Neon'])assert(eng.find(r=>r.item===m).votes===1);
+ for(const m of ['https://example.com','<bad>','12345678901','  ','x'.repeat(49),'me@example.org']){
+   assert.equal((await writeIn(m,'f')).status,400);
+ }
+ console.log(catalog.length+' model options checked across all metrics');
  console.log('Voting, consent, allowed models, duplicate handling, dates and fields passed');
 }

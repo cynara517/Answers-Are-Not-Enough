@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="98" viewBox="0 0 400 98" role="img" aria-label="科研模型投票 · Vote on research models">
+<defs><linearGradient id="bg" x2="1" y2="0.25"><stop stop-color="#164f83"/><stop offset="1" stop-color="#0c315a"/></linearGradient></defs>
+<rect width="400" height="98" rx="13" fill="url(#bg)"/>
+<g fill="none" stroke="#91d5ff"><path d="M26 36h28M26 48h19M26 60h12" stroke-width="6" stroke-linecap="round"/><circle cx="55" cy="58" r="10" fill="#164f83" stroke-width="2"/><path d="M50 58l4 4 7-8" stroke-width="2.6" stroke-linejoin="round"/></g>
+<g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif" fill="#fff"><text x="85" y="42" font-size="24" font-weight="700">科研模型投票</text><text x="85" y="71" font-size="18" fill="#effcff">Vote on research models</text></g>
+<circle cx="365" cy="49" r="16" fill="white" opacity=".14"/><path d="m362 42 7 7-7 7" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" fill="none"/>
+</svg>

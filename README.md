@@ -1,16 +1,35 @@
 # Answers Are Not Enough: Process-Aware Evaluation of Large Language Model Chemistry Agents
 
-A chemistry agent can submit a plausible answer even when its calculations lack validation. We evaluate the final answer and the documented research process separately. Dynamic Scientific Rubrics (DSRs) define task-specific criteria for the answer. Scientific Trace records the agent’s plans, tool calls, and observations for independent process evaluation.
+A chemistry agent can submit a plausible answer even when its calculations lack validation. We evaluate the final answer and the documented research process separately. [Dynamic Scientific Rubrics (DSRs)](dsr/) define task-specific criteria for the answer. [Scientific Trace](scientific-trace/) records the agent’s plans, tool calls, and observations for independent process evaluation.
 
-We evaluated eight models on ChemHorizon, a collection of 60 tasks across five areas of chemistry. The number of scored tasks ranged from 34 to 60 per model.
+We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tasks across five areas of chemistry. The number of scored tasks ranged from 34 to 60 per model.
 
-## Community poll · 科研模型投票
+## Take part in ChemHorizon · 参与两项投票
 
-[中文投票](https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh) · [实时看板](https://cynara517.github.io/Answers-Are-Not-Enough/?board&lang=zh) · [Vote in English](https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en) · [Live results](https://cynara517.github.io/Answers-Are-Not-Enough/?board&lang=en)
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><img src="scientific-ai-vote/model-vote.svg" width="400" alt="科研模型投票 · Vote on research models"></a>
+<p><strong>做科研时，你最信任哪个模型？</strong></p>
+<p>从你熟悉的模型中，为研究规划、工具执行和证据核查各选一个。可以跳过不确定的选项。</p>
+<p>Scientific Trace follows how an agent plans, uses tools and checks evidence. Which model do you trust most at each step?</p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><strong>开始投票</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en"><strong>Vote in English</strong></a></p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=zh">模型榜单</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=en">Live rankings</a></p>
+</td>
+<td width="50%" valign="top">
+<a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><img src="scientific-ai-vote/rubric-review.svg" width="400" alt="评分细则盲评 · Compare two rubrics"></a>
+<p><strong>同一道光化学题，你会用哪套标准打分？</strong></p>
+<p>盲评两套评分细则，比较科学合理性和实际采用意愿。提交后揭晓哪套由专家编写，哪套由 DSR 生成。</p>
+<p>Compare two rubrics for one photochemistry problem. Decide which is scientifically sound and which you would use before seeing their sources.</p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><strong>开始盲评</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=en"><strong>Review in English</strong></a></p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=zh">盲评统计</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=en">Live preferences</a></p>
+</td>
+</tr>
+</table>
 
-Which model would you trust to plan a study, use research tools, or check evidence? Choose one familiar model per question. You can skip any question. The [poll](scientific-ai-vote/online/) reports voluntary preferences separately from the benchmark scores.
+These voluntary polls report community preferences. Participants may add other models by name. For the paper’s results, see the [eight-model benchmark](ChemHorizon/) and [rubric agreement across 15 questions](dsr/).
 
-欢迎按自己的研究领域投票。每个维度选一个熟悉的模型，也可以跳过。看板统计参与者的主观偏好，和论文中的实测分数分开展示。
+两项投票展示参与者的个人偏好。可补填列表外的模型，新增模型仅参与社区投票，单题盲评结果不能推算论文中的整体评分一致率。
 
 ## Where to start
 
@@ -41,7 +60,7 @@ All five commands work without an API key.
 
 ## Scope
 
-This release supports inspection of the scoring protocol and recalculation of selected results from archived scores. It excludes the full task environments, raw model runs, hidden task rubrics, the original Codex CLI launch configuration, and the fine-tuning pipeline.
+This release supports inspection of the scoring protocol and recalculation of selected results from archived scores. It excludes the full task environments, raw model runs, unreleased task rubrics, the original Codex CLI launch configuration, and the fine-tuning pipeline.
 
 ## License
 

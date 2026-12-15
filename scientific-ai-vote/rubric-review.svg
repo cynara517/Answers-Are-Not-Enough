@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="98" viewBox="0 0 400 98" role="img" aria-label="评分细则盲评 · Compare two rubrics">
+<defs><linearGradient id="bg" x2="1" y2="0.25"><stop stop-color="#006961"/><stop offset="1" stop-color="#004b4a"/></linearGradient></defs>
+<rect width="400" height="98" rx="13" fill="url(#bg)"/>
+<g fill="none" stroke="#8ef0da"><rect x="20" y="25" width="31" height="39" rx="5" stroke-width="2"/><rect x="36" y="35" width="31" height="39" rx="5" fill="#006961" stroke-width="2"/><path d="M43 47h17M43 54h17M43 61h10" stroke-width="2.6" stroke-linecap="round"/></g>
+<g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif" fill="#fff"><text x="85" y="42" font-size="24" font-weight="700">评分细则盲评</text><text x="85" y="71" font-size="18" fill="#effcff">Compare two rubrics</text></g>
+<circle cx="365" cy="49" r="16" fill="white" opacity=".14"/><path d="m362 42 7 7-7 7" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" fill="none"/>
+</svg>

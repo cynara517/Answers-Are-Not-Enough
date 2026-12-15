@@ -14,12 +14,14 @@ function ballot(b){
   return [['total','n'],['sound',b.picks[0]],['adopt',b.picks[1]]];
  }
  if(b?.agree!==true || !fields.includes(b.field) || !Array.isArray(b.known) ||
-    !b.known.length || b.known.length>models.length || !b.known.every(m=>models.includes(m)) ||
-    new Set(b.known).size!==b.known.length || !Array.isArray(b.picks) || b.picks.length!==3 ||
+    !b.known.length || b.known.length>models.length+modelNames.limit || !Array.isArray(b.picks) || b.picks.length!==3 ||
     !b.picks.some(Boolean) || !b.picks.every(m=>m===''||b.known.includes(m)) ||
     typeof b.id!=='string' || !/^[a-f0-9]{32}$/.test(b.id))return null;
- const items=[['total','n'],...b.known.map(m=>['known',m])];
- b.picks.forEach((m,i)=>{if(m)items.push([metrics[i],m])});
+ const names=b.known.map(m=>modelNames.resolve(m,models));
+ if(names.includes('')||new Set(names.map(modelNames.key)).size!==names.length||
+    names.filter(m=>!models.includes(m)).length>modelNames.limit)return null;
+ const items=[['total','n'],...names.map(m=>['known',m])];
+ b.picks.forEach((m,i)=>{if(m)items.push([metrics[i],names[b.known.indexOf(m)]])});
  return items;
 }
 async function vote(request,db){
@@ -56,7 +58,18 @@ async function stats(url,db){
  const where=conditions.length?' WHERE '+conditions.join(' AND '):'';
  const rows=await db.prepare('SELECT metric,item,SUM(n) AS votes FROM poll_counts'+where+' GROUP BY metric,item').bind(...params).all();
  const days=await db.prepare("SELECT day,SUM(n) AS n FROM poll_counts"+where+(where?' AND ':' WHERE ')+"metric='total' GROUP BY day ORDER BY day").bind(...params).all();
- return json({rows:rows.results,days:days.results,today:day()});
+ // Merge spelling variants across days, including names later added to the catalog.
+ const labels=new Map(models.map(m=>[modelNames.key(m),m])),combined=new Map();
+ for(const r of rows.results){
+  if(f!=='review'&&r.metric!=='total'){
+   const id=modelNames.key(r.item);
+   if(!labels.has(id))labels.set(id,r.item);
+   r.item=labels.get(id);
+  }
+  const k=r.metric+'/'+r.item;
+  if(combined.has(k))combined.get(k).votes+=r.votes;else combined.set(k,r);
+ }
+ return json({rows:[...combined.values()],days:days.results,today:day()});
 }
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname,origin=request.headers.get('Origin');
