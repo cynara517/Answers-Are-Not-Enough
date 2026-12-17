@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "models": {
+    "count": 0,
+    "shown": 0,
+    "known": {},
+    "plan": {},
+    "execute": {},
+    "evidence": {},
+    "fields": {}
+  },
+  "review": {
+    "count": 0,
+    "shown": 0,
+    "sound": {},
+    "adopt": {}
+  },
+  "receipts": {},
+  "used": []
+}
