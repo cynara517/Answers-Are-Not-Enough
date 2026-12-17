@@ -24,6 +24,7 @@ for(const k of ['models','review'])for(const lang of ['zh','en']){
  assert(root.innerHTML.includes('<b>'+(k==='models'?5:2)+'</b>'));
  assert(root.innerHTML.includes(lang==='zh'?'GitHub 和微信':'GitHub and WeChat'));
  assert(!root.innerHTML.includes('class="score"'));
+ if(k==='models')assert(root.innerHTML.includes(lang==='zh'?'排名待公布':'Rankings pending'));
  assert.equal(root.innerHTML.match(/<small>GitHub<\/small>/),null);
 }
 assert.deepEqual(git,g);

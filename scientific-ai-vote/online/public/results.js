@@ -19,7 +19,7 @@ const onlineBoard=(()=>{
    const alt=sourcesBoard.merge(otherKind,cache?.[otherKind],wx?.[otherKind]);
    const late=wxError||w?.error||Date.now()-Date.parse(w?.checked)>3*3600000;
    const fmt=v=>new Date(v).toLocaleString(lang);
-   const status=w?(late?t('微信同步延迟，保留上次汇总。','WeChat delayed. Last snapshot retained. '):'')+t('微信核对时间 ','WeChat checked ')+fmt(w.checked):wxError?t('微信数据暂不可用，当前仅显示 GitHub。','WeChat unavailable. Showing GitHub only.'):t('微信待接入','WeChat pending');
+   const status=w?(late?t('微信同步延迟，保留上次汇总。','WeChat delayed. Last snapshot retained. '):'')+t('微信汇总记录于 ','WeChat snapshot ')+fmt(w.checked):wxError?t('微信数据暂不可用。','WeChat unavailable. Showing GitHub only.'):t('微信待接入','WeChat pending');
    const tile=(label,n)=>'<div><small>'+label+'</small><b>'+n+'</b></div>';
    const wxLink=models?'https://wj.qq.com/s2/29111267/yyso/':'https://wj.qq.com/s2/29111281/2h3k/';
    const source=g&&w?t('数据来源 · GitHub 和微信（腾讯问卷）','Sources · GitHub and WeChat (Tencent Survey)'):g?'GitHub':w?t('微信（腾讯问卷）','WeChat (Tencent Survey)'):'';
@@ -33,9 +33,9 @@ const onlineBoard=(()=>{
     const entries=Object.keys(d.known).map(k=>[k,data[k]||0,d.known[k]]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);
     const n=entries.reduce((s,[,v])=>s+v,0);
     const tabs='<div class="switches">'+metrics.map((v,i)=>'<button data-m="'+i+'" aria-pressed="'+(i===metric)+'">'+label(v)+'</button>').join('')+'</div>';
-    const list=entries.map(([name,v,f],i)=>row(tags[name]||name,v,n,'<small>'+t('熟悉该模型并首选它的人数','Votes among familiar participants')+'　'+v+' / '+f+'　·　'+percent(v,f)+'%</small>',v?'<em>'+String(1+entries.filter(e=>e[1]>v).length).padStart(2,'0')+'</em>':'')).join('');
+    const list=entries.map(([name,v,f],i)=>row(tags[name]||name,v,n,'<small>'+t('首选票数 / 熟悉该模型的票数','First choices / familiar ballots')+'　'+v+' / '+f+'　·　'+percent(v,f)+'%</small>',v?'<em>'+String(1+entries.filter(e=>e[1]>v).length).padStart(2,'0')+'</em>':'')).join('');
     const names={chem:t('化学','Chemistry'),materials:t('材料','Materials'),life:t('生命科学','Life sciences'),medicine:t('医学','Medicine'),physics:t('物理','Physics'),math:t('数学','Mathematics'),cs:t('计算机与人工智能','Computing & AI'),eng:t('控制与工程','Engineering'),other:t('交叉学科','Interdisciplinary')};
-    return '<article>'+tabs+'<h2>'+label(metrics[metric])+'　·　'+n+t(' 张首选票',n===1?' first choice':' first choices')+'</h2>'+(d.shown?'<p class="hint">'+t('条形长度表示该维度首选票占比，跳过不计。','Bars show the share of first choices, excluding skips.')+'</p>'+list:'<p>'+t('任一渠道满 5 票后显示排名。','Rankings will appear after five ballots from one source. Add your vote to the first group.')+'</p>')+'</article>'+(d.shown?'<article><h2>'+t('研究方向','Fields represented')+'</h2>'+Object.entries(d.fields).sort((a,b)=>b[1]-a[1]).map(([k,n])=>row(names[k],n,d.shown)).join('')+'</article>':'');
+    return '<article>'+tabs+'<h2>'+label(metrics[metric])+'　·　'+(d.shown?n+t(' 张首选票',n===1?' first choice':' first choices'):t('排名待公布','Rankings pending'))+'</h2>'+(d.shown?'<p class="hint">'+t('条形长度表示该维度首选票占比，跳过不计。','Bars show the share of first choices, excluding skips.')+'</p>'+list:'<p>'+t('任一渠道满 5 票后显示排名。','Rankings appear once either source reaches five ballots.')+'</p>')+'</article>'+(d.shown?'<article><h2>'+t('研究方向','Fields represented')+'</h2>'+Object.entries(d.fields).sort((a,b)=>b[1]-a[1]).map(([k,n])=>row(names[k],n,d.shown)).join('')+'</article>':'');
    }
    root.innerHTML='<div class="row"><div><div class="tag">CHEMHORIZON　/　'+t('投票汇总','POLL RESULTS')+'</div><h1>'+title+'</h1></div><a class="jump" href="?lang='+lang+'">'+t('参加投票 →','Vote now →')+'</a></div>'+
     '<div class="boardlinks"><a rel="noreferrer" href="'+wxLink+'">'+t('用微信投票','Vote via Tencent Survey')+' ↗</a>　·　<a href="'+other+'">'+(models?t('查看盲评结果','See blind review'):t('查看模型榜单','See model rankings'))+(alt?' · '+count(alt.count):'')+' ↗</a></div>'+
