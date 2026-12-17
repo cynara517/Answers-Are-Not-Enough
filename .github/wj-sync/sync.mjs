@@ -9,7 +9,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 async function read(kind){
  const [url,pass]=cfg[kind];
  if(!/^https:\/\/wj\.qq\.com\/share\/survey\/[a-zA-Z0-9_-]+\/analytics$/.test(url)||!pass)throw Error('Invalid chart configuration');
- for(let attempt=0;attempt<2;attempt++){
+ for(let attempt=0;attempt<3;attempt++){
+  if(attempt)await new Promise(r=>setTimeout(r,attempt*4500));
   const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:1440,height:950}});
   let stage='chart';
   try{
@@ -48,16 +49,15 @@ async function read(kind){
 }
 let failed=false;
 try{
- for(const kind of Object.keys(forms)){
+ await Promise.all(Object.keys(forms).map(async kind=>{
   try{
    next[kind]={...await read(kind),checked:now};
    console.log(kind+' aggregate verified');
   }catch{
-
    console.log('::error::'+kind+' refresh failed. Keeping last validated data.');
    failed=true;
   }
- }
+ }));
 }finally{await browser.close()}
 writeFileSync(process.env.CHART_INPUT,JSON.stringify(next),{mode:0o600});
 appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### Tencent Survey · '+process.env.GITHUB_EVENT_NAME+'\n\n'+now+' · '+(failed?'Check protected chart access. Last valid data retained.':'Both protected aggregate charts verified.')+'\n');
