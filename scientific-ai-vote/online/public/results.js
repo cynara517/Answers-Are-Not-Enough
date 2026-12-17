@@ -1,6 +1,22 @@
 'use strict';
 const onlineBoard=(()=>{
- let cache=null,timer,seq=0,metric=0;
+ let cache=null,timer,seq=0,metric=0,health=null,healthAt=0;
+ async function lastSync(force){
+  if(!force&&health&&Date.now()-healthAt<240000)return health;
+  try{
+   const res=await fetch('https://api.github.com/repos/cynara517/Answers-Are-Not-Enough/actions/workflows/wechat-survey.yml/runs?branch=main&per_page=10',{
+    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5500)
+   });
+   if(!res.ok)return health;
+   const runs=(await res.json()).workflow_runs.filter(r=>r.status==='completed');
+   const ok=runs.find(r=>r.conclusion==='success');
+   if(ok&&Number.isFinite(Date.parse(ok.updated_at))){
+    health={time:ok.updated_at,failed:runs[0].conclusion==='failure'};
+    healthAt=Date.now();
+   }
+  }catch{/* Keep the last validated timestamp when the public API is rate limited. */}
+  return health;
+ }
  const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  return function show(kind,t,lang){
   const models=kind==='models',root=document.getElementById('view');
@@ -16,9 +32,10 @@ const onlineBoard=(()=>{
   function paint(){
    const totals=cache?.combined||cache;
    const d=totals?.[kind],alt=totals?.[models?'review':'models'];
-   const late=d?.error||Date.now()-Date.parse(d?.checked)>3*3600000;
+   const checked=health?.time&&Date.parse(health.time)>=Date.parse(d?.checked)?health.time:d?.checked;
+   const late=d?.error||health?.failed||Date.now()-Date.parse(checked)>15*60000;
    const fmt=v=>new Date(v).toLocaleString(lang);
-   const status=d?.checked?(late?t('微信同步延迟，保留上次汇总。','WeChat delayed. Last snapshot retained. '):'')+t('微信汇总记录于 ','WeChat snapshot ')+fmt(d.checked):t('等待微信汇总','Awaiting WeChat snapshot');
+   const status=d?.checked?(late?t('微信同步延迟，保留上次汇总。','WeChat delayed. Last snapshot retained. '):'')+(health?.time===checked?t('最近成功同步 ','Last successful sync '):t('微信汇总记录于 ','WeChat snapshot '))+fmt(checked):t('等待微信汇总','Awaiting WeChat snapshot');
    const tile=(label,n)=>'<div><small>'+label+'</small><b>'+n+'</b></div>';
    const wxLink=models?'https://wj.qq.com/s2/29111267/yyso/':'https://wj.qq.com/s2/29111281/2h3k/';
    const source=d?.checked?t('数据来源 · GitHub 和微信（腾讯问卷）','Sources · GitHub and WeChat (Tencent Survey)'):'GitHub';
@@ -41,7 +58,7 @@ const onlineBoard=(()=>{
     (d?'<section class="hero">'+tile(d?.checked?t('合计票次','Total ballots'):t('可用票次','Available'),d.count)+tile(t('已纳入分布','Published'),d.shown)+tile(t('待公布','Pending'),d.count-d.shown)+'</section>':'')+
     '<p class="hint"><strong>'+source+'</strong><br>'+t('本项投票合并两个渠道，每新增至少 5 票就更新选项分布。按票次统计，不跨平台去重。','Each poll updates its breakdown after at least five new ballots across both channels. Totals count ballots, without cross-platform deduplication.')+'</p>'+
     '<small role="status">'+(d?status:'')+' '+reminder+'</small>'+
-    '<div class="row"><small id="syncstamp" role="status">'+(cache?.updated?t('合计更新于 ','Totals updated ')+new Date(cache.updated).toLocaleString(lang):'')+'</small><button id="reload">'+t('刷新结果','Refresh')+'</button></div>'+
+    '<div class="row"><small id="syncstamp" role="status">'+(cache?.updated?t('汇总文件更新于 ','Snapshot updated ')+new Date(cache.updated).toLocaleString(lang):'')+'</small><button id="reload">'+t('刷新结果','Refresh')+'</button></div>'+
     chart()+'<p class="hint">'+foot+'</p>';
    root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metric=+b.dataset.m;paint()});
    document.getElementById('reload').onclick=()=>load(true);
@@ -53,10 +70,13 @@ const onlineBoard=(()=>{
    const status=document.getElementById('syncstamp');
    if(force)status.textContent=t('正在刷新…','Refreshing…');
    try{
+    const check=lastSync(force);
     const val=await ballotBox.totals(force);
     if(current!==seq)return;
     if(!cache||Date.parse(val.updated)>=Date.parse(cache.updated))cache=val;
     paint();
+    await check;
+    if(current===seq)paint();
    }catch{
     if(current===seq){
      document.getElementById('syncstamp').innerHTML=t('暂时无法更新合计，请重试。','Totals unavailable. Please retry.')+' <a href="'+ballotBox.git+'/blob/online-results/totals.json">GitHub ↗</a>';
@@ -64,6 +84,6 @@ const onlineBoard=(()=>{
     }
    }finally{busy=false}
   }
-  paint();load(true);timer=setInterval(()=>{if(!document.hidden)load()},90000);
+  paint();load(true);timer=setInterval(()=>{if(!document.hidden)load()},60000);
  };
 })();
