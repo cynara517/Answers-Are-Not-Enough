@@ -10,7 +10,7 @@ git.combined={models:{...git.models,count:5,shown:5,fields:{chem:5},known:{Examp
 const g=structuredClone(git);
 for(const k of ['models','review'])for(const lang of ['zh','en']){
  const root={querySelectorAll:()=>[]};
- const ctx={document:{getElementById:()=>root},ballotBox:{totals:async()=>git},setInterval(){},clearInterval(){}};
+ const ctx={document:{getElementById:()=>root},ballotBox:{totals:async fresh=>{assert.equal(fresh,true);return git}},setInterval(){},clearInterval(){}};
  const board=vm.runInNewContext(source+';onlineBoard',ctx);
  board(k,(a,b)=>lang==='zh'?a:b,lang);
  await new Promise(r=>setImmediate(r));
@@ -23,3 +23,11 @@ for(const k of ['models','review'])for(const lang of ['zh','en']){
 }
 assert.deepEqual(git,g);
 console.log('Bilingual combined boards, links and suppression passed.');
+
+const submit=readFileSync(new URL('public/submit.js',import.meta.url),'utf8');
+for(const [path,id] of [['/','29111267'],['/review.html','29111281']]){
+ const env={location:{pathname:path},TextEncoder};
+ const intro=vm.runInNewContext(submit+';ballotBox.intro',env);
+ assert(intro(zh=>zh).includes('用微信填写腾讯问卷，无需 GitHub 登录'));
+ assert(intro(zh=>zh).includes('wj.qq.com/s2/'+id+'/'));
+}
