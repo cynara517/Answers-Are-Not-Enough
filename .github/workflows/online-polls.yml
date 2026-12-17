@@ -24,6 +24,8 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: Test both ballot formats with temporary keys
+        run: node scientific-ai-vote/online/verify.mjs
       - name: Check key and update aggregate results
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
