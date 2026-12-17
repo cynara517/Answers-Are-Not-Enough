@@ -1,0 +1,37 @@
+name: Sync Tencent Survey aggregates
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wechat-survey.yml'
+      - '.github/wj-sync/**'
+permissions:
+  contents: write
+concurrency:
+  group: wechat-aggregate-only
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'cynara517/Answers-Are-Not-Enough' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/wj-sync
+            scientific-ai-vote/online/public
+      - name: Install locked reader
+        working-directory: .github/wj-sync
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify privacy and source mapping
+        run: node .github/wj-sync/test.mjs
+      - name: Refresh aggregate charts only
+        env:
+          WJ_CONFIG: ${{ secrets.WJ_OFFICIAL_CHARTS }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/wj-sync/sync.mjs
