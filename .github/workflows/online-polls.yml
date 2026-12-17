@@ -1,0 +1,31 @@
+name: Count encrypted ChemHorizon ballots
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/online-polls.yml'
+      - 'scientific-ai-vote/online/count.mjs'
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: encrypted-vote-counts
+  cancel-in-progress: false
+jobs:
+  tally:
+    if: github.repository == 'cynara517/Answers-Are-Not-Enough' && github.ref == 'refs/heads/main' && (github.event_name != 'issues' || startsWith(github.event.issue.title, '[ChemHorizon vote] '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check key and update aggregate results
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VOTE_KEY: ${{ secrets.CHEMHORIZON_BALLOT_V1 }}
+        run: node scientific-ai-vote/online/count.mjs
