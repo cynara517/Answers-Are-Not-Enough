@@ -32,8 +32,9 @@ export function extract(kind,text){
   assert.equal(n,result.count);
   const values={};
   for(let j=0;j<block.length;j++){
-   if(!Object.hasOwn(map,block[j]))continue;
-   const name=map[block[j]];
+   const label=key==='known'?block[j].replace(/^其他模型_+$/,'其他模型'):block[j];
+   if(!Object.hasOwn(map,label))continue;
+   const name=map[label];
    assert(/^\d+$/.test(block[j+1])&&/^[\d.]+%$/.test(block[j+2]));
    const v=Number(block[j+1]);
    assert(v<=n);

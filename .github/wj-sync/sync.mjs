@@ -24,7 +24,20 @@ async function read(kind){
    await page.getByText(kind==='models'?'无法判断，跳过此项':'均不合适',{exact:true}).first().waitFor({state:'attached',timeout:16000});
    stage='validation';
    for(let step=0;step<6;step++){
-    try{return extract(kind,await page.locator('body').innerText())}
+    try{
+     // Read fixed labels and counters only, excluding links to optional written responses.
+     const id=await page.getByText('ID: '+forms[kind].id,{exact:true}).first().innerText();
+     const columns=await page.locator('.stat-question').evaluateAll(questions=>questions.flatMap(q=>[
+      q.querySelector('h4').innerText,
+      q.querySelector('.stat-title').innerText.match(/填写\s+\d+/)?.[0],
+      ...Array.from(q.querySelectorAll('.percentBar-bg,.percentBar-get-cont')).flatMap(row=>[
+       row.querySelector('.percentBar-name-text').innerText,
+       row.querySelector('.percentBar-count').innerText,
+       row.querySelector('.percentBar-rate').innerText
+      ])
+     ]));
+     return extract(kind,[id,...columns].join('\n'));
+    }
     catch{await new Promise(r=>setTimeout(r,850))}
    }
    throw Error();
