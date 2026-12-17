@@ -1,0 +1,58 @@
+name: Tencent Survey · ten-minute test
+on:
+  schedule:
+    - cron: '1,11,21,31,41,51 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/wj-probe/**'
+      - '.github/workflows/wechat-survey-test.yml'
+permissions: {}
+concurrency:
+  group: wechat-survey-test-only
+  cancel-in-progress: false
+jobs:
+  read:
+    if: github.repository == 'cynara517/Answers-Are-Not-Enough' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      expired: ${{ steps.window.outputs.expired }}
+    steps:
+      - id: window
+        name: Check one-day synthetic link lifetime
+        run: |
+          if [[ $(date -u +%s) -ge $(date -ud '2026-12-18 12:00 UTC' +%s) ]]; then
+            echo 'expired=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'expired=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.expired == 'false'
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/wj-probe
+      - name: Install locked reader
+        if: steps.window.outputs.expired == 'false'
+        working-directory: .github/wj-probe
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Confirm two synthetic responses without signing in
+        if: steps.window.outputs.expired == 'false'
+        env:
+          WJ_URL: ${{ secrets.WJ_SYNTHETIC_STATS_20261217 }}
+        run: node .github/wj-probe/read.mjs
+  retire:
+    needs: read
+    if: needs.read.outputs.expired == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Disable this test when its share expires
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT repos/cynara517/Answers-Are-Not-Enough/actions/workflows/wechat-survey-test.yml/disable
