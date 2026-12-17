@@ -4,7 +4,7 @@ A chemistry agent can submit a plausible answer even when its calculations lack 
 
 We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tasks across five areas of chemistry. The number of scored tasks ranged from 34 to 60 per model.
 
-## Vote on GitHub · 在线投票
+## Community polls · 在线投票
 
 <table>
 <tr>
@@ -27,17 +27,23 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 </tr>
 </table>
 
-**如何投票**　选择上方任一入口，选好后登录 GitHub，在预填页面点击 **Create**。请保留标题和密文原样。返回投票页即可核对回执。
+**微信投票 · Tencent Survey**　[科研模型投票](https://wj.qq.com/s2/29111267/yyso/) · [光化学评分细则盲评](https://wj.qq.com/s2/29111281/2h3k/)
 
-**How to vote**　Choose a poll, sign in to GitHub and click **Create** on the prefilled issue. Leave the encrypted text unchanged and return to check your receipt.
+请选择一个入口参与。看板合并 GitHub 和腾讯问卷票次，不跨平台去重。各渠道分批公布选项，每批至少 5 份。
 
-GitHub 会公开参与账号与加密选票。每项投票每个账号限一次。看板显示有效收票数，每满 5 票更新一次选项分布。[了解计票和隐私规则](scientific-ai-vote/online/)
+Use one channel per poll. Results combine GitHub and Tencent Survey submissions without cross-platform deduplication. Each source releases distributions in batches of at least five.
 
-GitHub shows the participant’s account and encrypted ballot. Each account can vote once per poll. The boards show accepted counts and release breakdowns in batches of five. [Counting and privacy](scientific-ai-vote/online/)
+**GitHub 投票**　选择上方表格内的入口，选好后登录 GitHub，在预填页面点击 **Create**。请保留标题和密文原样。返回投票页即可核对回执。
 
-These voluntary polls report community preferences. Participants may add other models by name. For the paper’s results, see the [eight-model benchmark](ChemHorizon/) and [rubric agreement across 15 questions](dsr/).
+**Voting on GitHub**　Choose a poll, sign in to GitHub and click **Create** on the prefilled issue. Leave the encrypted text unchanged and return to check your receipt.
 
-两项投票展示参与者的个人偏好。可补填列表外的模型，新增模型仅参与社区投票，单题盲评结果不能推算论文中的整体评分一致率。
+GitHub 会公开参与账号与加密选票。每项投票每个账号限一次。GitHub 选项分布每满 5 票更新一次。[了解计票和隐私规则](scientific-ai-vote/online/)
+
+GitHub shows the participant’s account and encrypted ballot. Each account can vote once per poll. GitHub ballots are published in batches of five. [Counting and privacy](scientific-ai-vote/online/)
+
+These voluntary polls report community preferences. On GitHub, participants may add other models by name. For the paper’s results, see the [eight-model benchmark](ChemHorizon/) and [rubric agreement across 15 questions](dsr/).
+
+两项投票展示参与者的个人偏好。GitHub 入口可补填列表外的模型，新增模型仅参与社区投票，单题盲评结果不能推算论文中的整体评分一致率。
 
 ## Where to start
 

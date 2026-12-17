@@ -25,3 +25,13 @@ The first valid submission from each GitHub account counts once per poll. The br
 The workflow checks all matching issues including closed ones, rejects duplicate accounts and ciphertext, then writes counts, receipt digests and issue references to [online-results](https://github.com/cynara517/Answers-Are-Not-Enough/blob/online-results/totals.json). Do not edit or delete pending issues. Published batches of five are final. Closing an issue records processing. Check the receipt on the poll page to verify acceptance.
 
 The GitHub Pages client uses GitHub Issues and GitHub-hosted totals. The earlier Worker and SQLite tests are retained for the older service only. Run `node verify.mjs` to test the GitHub flow locally with disposable keys.
+
+## 微信投票和合计 · WeChat and combined totals
+
+[模型投票](https://wj.qq.com/s2/29111267/yyso/) · [光化学评分细则盲评](https://wj.qq.com/s2/29111281/2h3k/)
+
+请选择一个渠道。微信端通过腾讯问卷填写，使用浏览器 Cookie 限制重复提交，更换浏览器可能再次投票。两个平台不匹配身份。问卷管理者能查看答卷，GitHub 只读取有密码保护的统计图表。腾讯问卷使用固定的两套匿名摘要顺序，GitHub 随机排序。模型投票请至少评价一个维度，跳过不计入该维度。总票次包含完整提交的问卷，不代表独立参与人数。
+
+The dashboard adds submitted questionnaires and GitHub ballots. It does not link identities across services. Tencent uses a browser cookie to discourage duplicates and fixed rubric order. GitHub randomizes the order. The survey owner can see responses. Only protected chart aggregates are read by GitHub. Each platform must independently accumulate at least five new ballots before releasing an option breakdown. Small or unanimous groups may still reveal preferences.
+
+The scheduled workflow requests both charts every ten minutes. GitHub can delay runs. Cumulative snapshots replace earlier ones. Unchanged counts refresh the timestamp at most hourly. Invalid data or a drop in totals preserves the previous snapshot. The separate wechat.json file on online-results contains no survey URLs, credentials, or response records. Renew the protected chart links before 17 December 2027 and update the repository secret WJ_OFFICIAL_CHARTS with the same survey IDs and option order. Never commit chart links or passwords.

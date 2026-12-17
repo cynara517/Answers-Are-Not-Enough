@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {blank} from './count.mjs';
+const source=name=>readFileSync(new URL('public/'+name+'.js',import.meta.url),'utf8');
+const git=blank();git.models.count=4;git.review.count=2;git.updated=new Date().toISOString();
+const wx=blank();wx.models.count=1;wx.models.checked=wx.review.checked=git.updated;
+const g=structuredClone(git);
+const merge=vm.runInNewContext(source('sources')+';sourcesBoard.merge');
+const w=structuredClone(wx.models);
+w.shown=w.count=5;
+w.known.foo=5;w.plan.foo=5;w.fields.chem=5;
+assert.equal(merge('models',git.models,w).count,9);
+assert.equal(merge('models',git.models,w).plan.foo,5);
+assert.throws(()=>merge('models',git.models,{...w,shown:1}));
+const review={shown:6,count:8,sound:{tie:4,reference:2},adopt:{unknown:6},checked:git.updated};
+assert.equal(merge('review',{shown:5,count:5,sound:{tie:5},adopt:{both:5}},review).sound.tie,9);
+for(const k of ['models','review'])for(const lang of ['zh','en']){
+ const root={querySelectorAll:()=>[]};
+ const ctx={document:{getElementById:()=>root},ballotBox:{totals:async()=>git},setInterval(){},clearInterval(){},sourcesBoard:{merge,read:async()=>wx}};
+ const board=vm.runInNewContext(source('results')+';onlineBoard',ctx);
+ board(k,(a,b)=>lang==='zh'?a:b,lang);
+ await new Promise(r=>setImmediate(r));
+ assert(root.innerHTML.includes('<b>'+(k==='models'?5:2)+'</b>'));
+ assert(root.innerHTML.includes(lang==='zh'?'GitHub 和微信':'GitHub and WeChat'));
+ assert(!root.innerHTML.includes('class="score"'));
+ assert.equal(root.innerHTML.match(/<small>GitHub<\/small>/),null);
+}
+assert.deepEqual(git,g);
+console.log('Both bilingual combined boards verified. Batch suppression and immutable GitHub counts passed.');
