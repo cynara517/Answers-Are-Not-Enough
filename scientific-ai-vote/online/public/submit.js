@@ -2,7 +2,7 @@
 const ballotBox=(()=>{
  const repo='cynara517/Answers-Are-Not-Enough';
  const git='https://github.com/'+repo;
- const url='https://raw.githubusercontent.com/'+repo+'/online-results/totals.json';
+ const raw='https://raw.githubusercontent.com/'+repo+'/';
  const enc=new TextEncoder();
  const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
  async function read(src,headers={}){
@@ -14,17 +14,18 @@ const ballotBox=(()=>{
   }finally{clearTimeout(timer)}
  }
  async function totals(manual=false){
-  const fromAPI=()=>read('https://api.github.com/repos/'+repo+'/contents/totals.json?ref=online-results',{Accept:'application/vnd.github.raw+json'});
-  const fromRaw=()=>read(url+'?t='+Math.floor(Date.now()/60000));
-  // Raw content can lag the results branch. Prefer the API for first paint and explicit refreshes.
-  const rawCombined=async()=>{
-   const result=await fromRaw();
-   if(!result.combined)throw Error('Outdated totals');
-   return result;
+  const readTotals=async(src,headers)=>{
+   const r=await read(src,headers);
+   if(r.version!==1||!r.combined?.models||!r.combined?.review||!r.receipts||!Number.isFinite(Date.parse(r.updated)))throw Error('Invalid totals');
+   return r;
   };
-  const r=await (manual?fromAPI().catch(rawCombined):rawCombined().catch(fromAPI));
-  if(r.version!==1||!r.models||!r.review||!r.receipts)throw Error('Bad results');
-  return r;
+  const api=()=>readTotals('https://api.github.com/repos/'+repo+'/contents/totals.json?ref=online-results',{Accept:'application/vnd.github.raw+json'});
+  // The two paths share a branch but caches expire independently. Never sum copies.
+  const mirrors=['refs/heads/online-results','online-results'].map(ref=>readTotals(raw+ref+'/totals.json'));
+  if(manual)mirrors.push(api());
+  const copies=(await Promise.allSettled(mirrors)).filter(r=>r.status==='fulfilled').map(r=>r.value);
+  if(!copies.length){if(!manual)return api();throw Error('Totals unavailable')}
+  return copies.sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))[0];
  }
  const intro=t=>'<div class="boardlinks"><a rel="noreferrer" href="'+(location.pathname.endsWith('review.html')?'https://wj.qq.com/s2/29111281/2h3k/':'https://wj.qq.com/s2/29111267/yyso/')+'">'+t('用微信填写腾讯问卷，无需 GitHub 登录 ↗','Vote via Tencent Survey without GitHub (Chinese) ↗')+'</a></div>'+'<div class="note">'+t('登录 GitHub 即可参加。你的账号和加密选票会公开，具体选择由 GitHub Actions 解密计票。每个账号每项限一次。两端合计每新增至少 5 票更新分布。','Sign in to GitHub to vote. Your account and encrypted ballot are public. GitHub Actions decrypts for counting. One vote per poll per account. Breakdowns update after at least five new votes across both channels.')+'</div>';
  const policy=t=>t('请在 GitHub 点 Create 确认，不要修改预填内容。仓库管理者能控制计票程序。小样本中仍可能推测个人偏好。','Click Create on GitHub without editing the prefilled text. Repository administrators control the counting workflow. Small samples may still reveal preferences.');

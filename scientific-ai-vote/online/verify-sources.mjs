@@ -32,3 +32,17 @@ for(const [path,id] of [['/','29111267'],['/review.html','29111281']]){
  assert(intro(zh=>zh).includes('用微信填写腾讯问卷，无需 GitHub 登录'));
  assert(intro(zh=>zh).includes('wj.qq.com/s2/'+id+'/'));
 }
+for(const apiOK of [false,true]){
+ for(const oldPath of ['refs/heads/','other']){
+  const env={TextEncoder,AbortController,setTimeout,clearTimeout,fetch:async url=>{
+   const api=url.includes('api.github.com');
+   const stale=(url.includes('refs/heads/'))===(oldPath==='refs/heads/');
+   const updated=api?'2026-12-17T13:08:00Z':stale?'2026-12-17T12:50:00Z':'2026-12-17T13:06:00Z';
+   return {ok:!api||apiOK,json:async()=>({...git,updated})};
+  }};
+  const totals=vm.runInNewContext(submit+';ballotBox.totals',env);
+  assert.equal((await totals(true)).updated,apiOK?'2026-12-17T13:08:00Z':'2026-12-17T13:06:00Z');
+  assert.equal((await totals(false)).updated,'2026-12-17T13:06:00Z');
+ }
+}
+console.log('Limited API and stale GitHub content snapshots handled.');
