@@ -1,55 +1,63 @@
 'use strict';
-// Shared by the model poll and the blind review.
-const submissions=(()=>{
- function receipt(storageKey){
-  let value;
-  try{value=localStorage.getItem(storageKey)}catch{}
-  if(typeof value==='string'&&/^[a-f0-9]{32}$/.test(value))return value;
-  if(!globalThis.crypto?.getRandomValues)throw Error('browser');
-  value=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-  try{localStorage.setItem(storageKey,value)}catch{}
-  return value;
+const ballotBox=(()=>{
+ const repo='cynara517/Answers-Are-Not-Enough';
+ const git='https://github.com/'+repo;
+ const url='https://raw.githubusercontent.com/'+repo+'/online-results/totals.json';
+ const enc=new TextEncoder();
+ const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+ async function read(src,headers={}){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+  try{
+   const res=await fetch(src,{headers,signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!res.ok)throw Error('Network');
+   return await res.json();
+  }finally{clearTimeout(timer)}
  }
- async function request(url,init,ms){
-  const controller=typeof AbortController==='function'?new AbortController():null;
-  let timer;
-  const expiry=new Promise((_,reject)=>{
-   timer=setTimeout(()=>{reject(Error('timeout'));controller?.abort()},ms);
-  });
-  const read=async()=>{
-   let response;
-   try{response=await fetch(url,{...init,signal:controller?.signal})}catch{throw Error('network')}
-   if(!response.ok)throw Error('HTTP '+response.status);
-   try{return await response.json()}catch{throw Error('response')}
-  };
-  try{return await Promise.race([read(),expiry])}finally{clearTimeout(timer)}
+ async function totals(manual=false){
+  const fromAPI=()=>read('https://api.github.com/repos/'+repo+'/contents/totals.json?ref=online-results',{Accept:'application/vnd.github.raw+json'});
+  const fromRaw=()=>read(url+'?t='+Math.floor(Date.now()/60000));
+  const r=await (manual?fromAPI().catch(fromRaw):fromRaw().catch(fromAPI));
+  if(r.version!==1||!r.models||!r.review||!r.receipts)throw Error('Bad results');
+  return r;
  }
- async function send(url,payload,onRetry){
-  const body=JSON.stringify(payload);
-  const options={method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body,credentials:'omit',referrerPolicy:'strict-origin'};
-  for(let attempt=0;attempt<2;attempt++){
+ const intro=t=>'<div class="note">'+t('登录 GitHub 即可参加。你的账号和加密选票会公开，具体选择由 GitHub Actions 解密计票。每个账号每项限一次，每满 5 票更新分布。','Sign in to GitHub to vote. Your account and encrypted ballot are public. GitHub Actions decrypts for counting. One vote per poll per account. Breakdowns update in groups of five.')+'</div>';
+ const policy=t=>t('请在 GitHub 点 Create 确认，不要修改预填内容。仓库管理者能控制计票程序。小样本中仍可能推测个人偏好。','Click Create on GitHub without editing the prefilled text. Repository administrators control the counting workflow. Small samples may still reveal preferences.');
+ async function prepare(field,known,picks,catalog){
+  const index=v=>v?catalog.indexOf(v):null;
+  const vote=field==='review'?[1,field,null,picks]:[1,field,[...new Set(known.map(index))],picks.map(index)];
+  const key=await crypto.subtle.importKey('jwk',await read('./vote-key.json?v=1'),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  const data=await crypto.subtle.encrypt({name:'RSA-OAEP'},key,enc.encode(JSON.stringify(vote)));
+  const body=btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const hash=hex(await crypto.subtle.digest('SHA-256',enc.encode(body)));
+  const link=git+'/issues/new?'+new URLSearchParams({title:'[ChemHorizon vote] '+hash.slice(0,12),body:'CHV1.'+body});
+  return {link,hash};
+ }
+ async function open(...args){
+  const tab=window.open('about:blank','_blank');
+  if(tab)tab.opener=null;
+  try{
+   const ticket=await prepare(...args);
+   if(tab&&!tab.closed)tab.location.replace(ticket.link);
+   return ticket;
+  }catch(e){tab?.close();throw e}
+ }
+ function receipt(ticket,t){
+  const root=document.getElementById('view');
+  root.innerHTML='<div class="tag">CHEMHORIZON　/　GITHUB</div><h1>'+t('还差一步，请在 GitHub 确认','One last step on GitHub')+'</h1><section class="card"><p>'+t('在 GitHub 新页面登录，保留标题和密文，点绿色 Create（创建）按钮。看到新建的 Issue 编号后再回这里核对。','Sign in, keep the title and encrypted text unchanged, and click Create. Return here after GitHub gives you an issue number.')+'</p><a class="go action" id="confirm" rel="noopener noreferrer" target="_blank">'+t('打开 GitHub 确认页 ↗','Open GitHub confirmation ↗')+'</a><p class="hint">'+t('已创建的选票不用再次提交。自动关闭表示程序处理过该请求。','Already created an issue? Do not submit it again. Automatic closure means the request was processed.')+'</p><button id="verify">'+t('我已创建，核对回执','Check receipt')+'</button><p id="verifyStatus" role="status"></p><small>'+t('选票编号 ','Ballot ID ')+ticket.hash.slice(0,12)+'</small></section>';
+  const link=document.getElementById('confirm');link.href=ticket.link;
+  const btn=document.getElementById('verify'),msg=document.getElementById('verifyStatus');
+  btn.onclick=async()=>{
+   btn.disabled=true;msg.textContent=t('正在核对…','Checking…');
    try{
-    const data=await request(url,options,attempt?45000:30000);
-    if(data?.ok!==true)throw Error('response');
-    return data;
-   }catch(e){
-    if(attempt||!['network','timeout','HTTP 502','HTTP 503','HTTP 504'].includes(e.message)||navigator.onLine===false)throw e;
-    onRetry();
-    await new Promise(resolve=>setTimeout(resolve,1200));
-   }
-  }
+    const result=await totals(true);
+    const record=Object.entries(result.receipts).find(([,v])=>v.hash===ticket.hash);
+    if(record){
+     msg.textContent=t('已确认收票。选项分布每满 5 份更新。','Ballot received. Breakdowns update every five votes.')+' #'+record[0];
+     btn.hidden=true;link.hidden=true;root.querySelector('h1').textContent=t('已收到你的选票','Your ballot was received');
+    }else msg.textContent=t('暂未查到这份回执。请确认已点 Create，稍后再查。同一账号每项只计第一份有效票。','Receipt pending. Check that you clicked Create and try again later. Only the first valid ballot per account and poll counts.');
+   }catch{msg.textContent=t('暂时无法读取回执，请稍后再查。','Cannot load receipts yet. Try again later.')}
+   finally{btn.disabled=false}
+  };
  }
- function message(e,t){
-  const reason=e.message;
-  if(reason==='browser')return t('当前浏览器不支持生成投票凭据，请用系统浏览器打开。','Open this link in your system browser to create a voting receipt.');
-  if(reason==='HTTP 400')return t('计票服务未接受这份选票（400）。请核对模型名和选项后重新提交。','The vote was rejected (400). Check the model names and selections before submitting again.');
-  if(reason==='HTTP 403')return t('该页面来源未获允许（403）。请从项目主页重新进入。','This page origin was rejected (403). Open the poll from the project homepage.');
-  if(reason==='HTTP 429')return t('请求过于频繁（429）。请稍后重试。','Too many requests (429). Try again later.');
-  if(reason==='timeout')return t('等待计票回执超时，选项已保留。请在本页重试，避免重复计票。','Timed out waiting for confirmation. Retry on this page with the same receipt.');
-  if(reason==='network')return navigator.onLine===false?t('当前离线，联网后请在本页重试。','You are offline. Reconnect and retry on this page.'):t('未收到在线计票回执。已保留选项。若在会场，请改扫主持电脑上的二维码，现场票单独汇总。','No online receipt. Your choices are still here. At the poster, scan the host laptop’s QR code for the separate on-site poll.');
-  if(reason==='response')return t('未收到有效的计票回执。请在本页重试。','The service did not return a valid receipt. Retry on this page.');
-  if(/^HTTP \d{3}$/.test(reason))return t('计票服务暂时不可用（'+reason+'），请在本页重试。','Voting service unavailable ('+reason+'). Retry on this page.');
-  return t('浏览器未能完成提交，选项已保留。请在本页重试。','The browser could not complete submission. Your choices are still here.');
- }
- return {receipt,send,message,request};
+ return {intro,policy,open,receipt,totals,git,prepare};
 })();
