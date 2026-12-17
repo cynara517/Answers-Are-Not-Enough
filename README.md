@@ -13,7 +13,8 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 <p><strong>做科研时，你最信任哪个模型？</strong></p>
 <p>规划研究、调用工具、核查证据，你会把每一步交给哪个模型？不确定的可以跳过。</p>
 <p>Scientific Trace follows how an agent plans, uses tools and checks evidence. Which model do you trust most at each step?</p>
-<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><strong>开始投票</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en"><strong>Vote in English</strong></a></p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=zh"><strong>GitHub 投票</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?lang=en"><strong>Vote in English</strong></a></p>
+<p><a href="https://wj.qq.com/s2/29111267/yyso/"><strong>微信模型投票 · Tencent Survey ↗</strong></a></p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=zh">模型榜单</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/?board&amp;lang=en">Model results</a></p>
 </td>
 <td width="50%" valign="top">
@@ -21,25 +22,24 @@ We evaluated eight models on [ChemHorizon](ChemHorizon/), a collection of 60 tas
 <p><strong>同一道光化学题，你会用哪套标准打分？</strong></p>
 <p>哪套更科学？你更愿意采用哪套？选好后可查看专家量表和 DSR 量表的来源与解析。</p>
 <p>Compare an expert rubric with a DSR on one photochemistry problem. Choose before learning which is which.</p>
-<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><strong>开始盲评</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=en"><strong>Review in English</strong></a></p>
+<p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=zh"><strong>GitHub 盲评</strong></a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?lang=en"><strong>Review in English</strong></a></p>
+<p><a href="https://wj.qq.com/s2/29111281/2h3k/"><strong>微信光化学盲评 · Tencent Survey ↗</strong></a></p>
 <p><a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=zh">盲评统计</a> · <a href="https://cynara517.github.io/Answers-Are-Not-Enough/review.html?board&amp;lang=en">Review results</a></p>
 </td>
 </tr>
 </table>
 
-**微信投票 · Tencent Survey**　[科研模型投票](https://wj.qq.com/s2/29111267/yyso/) · [光化学评分细则盲评](https://wj.qq.com/s2/29111281/2h3k/)
+请选择一个入口参与。看板合并 GitHub 和腾讯问卷票次，不跨平台去重。两项投票各自计算，两端合计每新增至少 5 票更新选项分布。
 
-请选择一个入口参与。看板合并 GitHub 和腾讯问卷票次，不跨平台去重。各渠道分批公布选项，每批至少 5 份。
-
-Use one channel per poll. Results combine GitHub and Tencent Survey submissions without cross-platform deduplication. Each source releases distributions in batches of at least five.
+Use one channel per poll. Results combine GitHub and Tencent Survey submissions without cross-platform deduplication. Each poll releases a new breakdown after at least five more ballots across both channels.
 
 **GitHub 投票**　选择上方表格内的入口，选好后登录 GitHub，在预填页面点击 **Create**。请保留标题和密文原样。返回投票页即可核对回执。
 
 **Voting on GitHub**　Choose a poll, sign in to GitHub and click **Create** on the prefilled issue. Leave the encrypted text unchanged and return to check your receipt.
 
-GitHub 会公开参与账号与加密选票。每项投票每个账号限一次。GitHub 选项分布每满 5 票更新一次。[了解计票和隐私规则](scientific-ai-vote/online/)
+GitHub 会公开参与账号与加密选票。每项投票每个账号限一次。[了解计票和隐私规则](scientific-ai-vote/online/)
 
-GitHub shows the participant’s account and encrypted ballot. Each account can vote once per poll. GitHub ballots are published in batches of five. [Counting and privacy](scientific-ai-vote/online/)
+GitHub shows the participant’s account and encrypted ballot. Each account can vote once per poll. [Counting and privacy](scientific-ai-vote/online/)
 
 These voluntary polls report community preferences. On GitHub, participants may add other models by name. For the paper’s results, see the [eight-model benchmark](ChemHorizon/) and [rubric agreement across 15 questions](dsr/).
 

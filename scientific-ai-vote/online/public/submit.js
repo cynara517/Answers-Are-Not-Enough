@@ -20,7 +20,7 @@ const ballotBox=(()=>{
   if(r.version!==1||!r.models||!r.review||!r.receipts)throw Error('Bad results');
   return r;
  }
- const intro=t=>'<div class="note">'+t('登录 GitHub 即可参加。你的账号和加密选票会公开，具体选择由 GitHub Actions 解密计票。每个账号每项限一次，每满 5 票更新分布。','Sign in to GitHub to vote. Your account and encrypted ballot are public. GitHub Actions decrypts for counting. One vote per poll per account. Breakdowns update in groups of five.')+'</div>';
+ const intro=t=>'<div class="boardlinks"><a rel="noreferrer" href="'+(location.pathname.endsWith('review.html')?'https://wj.qq.com/s2/29111281/2h3k/':'https://wj.qq.com/s2/29111267/yyso/')+'">'+t('用微信填写腾讯问卷，无需 GitHub 登录 ↗','Vote via Tencent Survey without GitHub (Chinese) ↗')+'</a></div>'+'<div class="note">'+t('登录 GitHub 即可参加。你的账号和加密选票会公开，具体选择由 GitHub Actions 解密计票。每个账号每项限一次。两端合计每新增至少 5 票更新分布。','Sign in to GitHub to vote. Your account and encrypted ballot are public. GitHub Actions decrypts for counting. One vote per poll per account. Breakdowns update after at least five new votes across both channels.')+'</div>';
  const policy=t=>t('请在 GitHub 点 Create 确认，不要修改预填内容。仓库管理者能控制计票程序。小样本中仍可能推测个人偏好。','Click Create on GitHub without editing the prefilled text. Repository administrators control the counting workflow. Small samples may still reveal preferences.');
  async function prepare(field,known,picks,catalog){
   const index=v=>v?catalog.indexOf(v):null;
@@ -52,7 +52,7 @@ const ballotBox=(()=>{
     const result=await totals(true);
     const record=Object.entries(result.receipts).find(([,v])=>v.hash===ticket.hash);
     if(record){
-     msg.textContent=t('已确认收票。选项分布每满 5 份更新。','Ballot received. Breakdowns update every five votes.')+' #'+record[0];
+     msg.textContent=t('已确认收票。两端合计每新增至少 5 份更新分布。','Ballot received. The next breakdown needs five new votes across both channels.')+' #'+record[0];
      btn.hidden=true;link.hidden=true;root.querySelector('h1').textContent=t('已收到你的选票','Your ballot was received');
     }else msg.textContent=t('暂未查到这份回执。请确认已点 Create，稍后再查。同一账号每项只计第一份有效票。','Receipt pending. Check that you clicked Create and try again later. Only the first valid ballot per account and poll counts.');
    }catch{msg.textContent=t('暂时无法读取回执，请稍后再查。','Cannot load receipts yet. Try again later.')}
