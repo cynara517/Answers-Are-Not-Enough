@@ -43,7 +43,15 @@ jobs:
         if: steps.window.outputs.expired == 'false'
         env:
           WJ_URL: ${{ secrets.WJ_SYNTHETIC_STATS_20261217 }}
-        run: node .github/wj-probe/read.mjs
+        run: |
+          started=$(date +%s)
+          node .github/wj-probe/read.mjs
+          if [[ "$GITHUB_EVENT_NAME" == 'push' ]]; then
+            left=$((started + 60 - $(date +%s)))
+            if ((left > 0)); then sleep "$left"; fi
+            echo "Second read after $(( $(date +%s) - started )) seconds"
+            node .github/wj-probe/read.mjs
+          fi
   retire:
     needs: read
     if: needs.read.outputs.expired == 'true'
