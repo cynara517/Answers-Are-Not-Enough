@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "source": "tencent-survey",
+  "models": {
+    "shown": 0,
+    "count": 1,
+    "fields": {},
+    "known": {},
+    "plan": {},
+    "execute": {},
+    "evidence": {},
+    "checked": "2026-12-17T12:28:00.178Z",
+    "error": false
+  },
+  "review": {
+    "shown": 0,
+    "count": 0,
+    "sound": {},
+    "adopt": {},
+    "checked": "2026-12-17T12:28:00.178Z",
+    "error": false
+  }
+}
