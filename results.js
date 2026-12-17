@@ -2,7 +2,8 @@
 const onlineBoard=(()=>{
  let cache=null,timer,seq=0,metric=0,health=null,healthAt=0;
  async function lastSync(force){
-  if(!force&&health&&Date.now()-healthAt<240000)return health;
+  if(!force&&Date.now()-healthAt<240000)return health;
+  healthAt=Date.now();
   try{
    const res=await fetch('https://api.github.com/repos/cynara517/Answers-Are-Not-Enough/actions/workflows/wechat-survey.yml/runs?branch=main&per_page=10',{
     credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5500)
@@ -35,7 +36,7 @@ const onlineBoard=(()=>{
    const checked=health?.time&&Date.parse(health.time)>=Date.parse(d?.checked)?health.time:d?.checked;
    const late=d?.error||health?.failed||Date.now()-Date.parse(checked)>15*60000;
    const fmt=v=>new Date(v).toLocaleString(lang);
-   const status=d?.checked?(late?t('微信同步延迟，保留上次汇总。','WeChat delayed. Last snapshot retained. '):'')+(health?.time===checked?t('最近成功同步 ','Last successful sync '):t('微信汇总记录于 ','WeChat snapshot '))+fmt(checked):t('等待微信汇总','Awaiting WeChat snapshot');
+   const status=d?.checked?(late?t('暂未确认新的微信同步，显示上次汇总。','No recent sync confirmed. Showing saved totals. '):'')+(health?.time===checked?t('最近成功同步 ','Last successful sync '):t('微信汇总记录于 ','WeChat snapshot '))+fmt(checked):t('等待微信汇总','Awaiting WeChat snapshot');
    const tile=(label,n)=>'<div><small>'+label+'</small><b>'+n+'</b></div>';
    const wxLink=models?'https://wj.qq.com/s2/29111267/yyso/':'https://wj.qq.com/s2/29111281/2h3k/';
    const source=d?.checked?t('数据来源 · GitHub 和微信（腾讯问卷）','Sources · GitHub and WeChat (Tencent Survey)'):'GitHub';
@@ -57,8 +58,9 @@ const onlineBoard=(()=>{
     '<div class="boardlinks"><a rel="noreferrer" href="'+wxLink+'">'+t('用微信投票','Vote via Tencent Survey')+' ↗</a>　·　<a href="'+other+'">'+(models?t('查看盲评结果','See blind review'):t('查看模型榜单','See model rankings'))+(alt?' · '+count(alt.count):'')+' ↗</a></div>'+
     (d?'<section class="hero">'+tile(d?.checked?t('合计票次','Total ballots'):t('可用票次','Available'),d.count)+tile(t('已纳入分布','Published'),d.shown)+tile(t('待公布','Pending'),d.count-d.shown)+'</section>':'')+
     '<p class="hint"><strong>'+source+'</strong><br>'+t('本项投票合并两个渠道，每新增至少 5 票就更新选项分布。按票次统计，不跨平台去重。','Each poll updates its breakdown after at least five new ballots across both channels. Totals count ballots, without cross-platform deduplication.')+'</p>'+
+    (d&&d.count>d.shown?'<p class="hint">'+t('合计已包含待公布的 '+(d.count-d.shown)+' 票，再收 '+Math.max(0,5-d.count+d.shown)+' 票更新分布。','The total includes '+(d.count-d.shown)+' pending. '+Math.max(0,5-d.count+d.shown)+' more needed to update the breakdown.')+'</p>':'')+
     '<small role="status">'+(d?status:'')+' '+reminder+'</small>'+
-    '<div class="row"><small id="syncstamp" role="status">'+(cache?.updated?t('汇总文件更新于 ','Snapshot updated ')+new Date(cache.updated).toLocaleString(lang):'')+'</small><button id="reload">'+t('刷新结果','Refresh')+'</button></div>'+
+    '<div class="row"><small id="syncstamp" role="status">'+(cache?.updated?t('汇总文件更新于 ','Snapshot updated ')+new Date(cache.updated).toLocaleString(lang):'')+'</small><button id="reload">'+t('刷新已同步结果','Refresh saved totals')+'</button></div>'+
     chart()+'<p class="hint">'+foot+'</p>';
    root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metric=+b.dataset.m;paint()});
    document.getElementById('reload').onclick=()=>load(true);
