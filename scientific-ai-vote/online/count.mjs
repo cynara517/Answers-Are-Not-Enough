@@ -1,5 +1,6 @@
 // This file runs only in GitHub Actions. Never log issue bodies or decrypted ballots.
 import {privateDecrypt,publicEncrypt,createPrivateKey,createHash,randomBytes} from 'node:crypto';
+import {combine} from './combined.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -26,7 +27,7 @@ function parse(cipher,key){
  picks.length!==3||!picks.some(i=>i!==null)||!picks.every(i=>i===null||known.includes(i)))return;
  return {kind:'models',field,known,picks};
 }
-export function tally(previous,issues,key){
+function privateTally(previous,issues,key){
  const r=structuredClone(previous),used=new Set(r.used),pending={models:[],review:[]},close=[];
  for(const [id,receipt] of Object.entries(r.receipts))if(!used.has(+id))delete r.receipts[id];
  const seen=new Set(Object.values(r.receipts).map(x=>x.hash));
@@ -53,7 +54,7 @@ export function tally(previous,issues,key){
  for(const kind of ['models','review']){
   const bucket=r[kind],queue=pending[kind];
   bucket.count=bucket.shown+queue.length;
-  for(const b of queue.slice(0,queue.length-queue.length%5)){
+  for(const b of queue){
    if(kind==='review'){inc(bucket.sound,b.picks[0]);inc(bucket.adopt,b.picks[1])}
    else{
     for(const i of b.known)inc(bucket.known,name(i));
@@ -65,6 +66,7 @@ export function tally(previous,issues,key){
  }
  return {r,close};
 }
+export const tally=(previous,issues,key,fresh)=>combine(previous,issues,key,fresh,privateTally,blank);
 const api='https://api.github.com/repos/cynara517/Answers-Are-Not-Enough';
 async function request(path,method='GET',data){
  const response=await fetch(api+path,{method,redirect:'error',headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,'User-Agent':'ChemHorizon','Accept':'application/vnd.github+json','Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
@@ -87,12 +89,13 @@ async function main(){
   issues.push(...rows);
   if(rows.length<100)break;
  }
- const {r,close}=tally(previous,issues,key);
+ const fresh=process.env.CHART_INPUT?JSON.parse(readFileSync(process.env.CHART_INPUT,'utf8')):null;
+ const {r,close}=tally(previous,issues,key,fresh);
  if(!previous.updated||JSON.stringify(previous)!==JSON.stringify(r)){
   r.updated=new Date().toISOString();
   await request('/contents/totals.json','PUT',{branch:'online-results',message:'Update encrypted poll receipts and batch totals',sha:doc.sha,content:Buffer.from(JSON.stringify(r,null,2)+'\n').toString('base64')});
  }
- for(const i of close)await request('/issues/'+i,'PATCH',{state:'closed'});
+ if(!fresh)for(const i of close)await request('/issues/'+i,'PATCH',{state:'closed'});
  console.log('Ballot key verified. Published counts checked.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();

@@ -1,4 +1,4 @@
-import {forms,extract,release} from './aggregate.mjs';
+import {forms,extract} from './aggregate.mjs';
 import assert from 'node:assert/strict';
 function sample(kind,n){
  const {id,questions}=forms[kind];
@@ -12,18 +12,8 @@ for(const k of ['models','review']){
  const read=n=>extract(k,sample(k,n));
  assert.throws(()=>extract(k,sample(k,2).replace(forms[k].id,'29111102')));
  assert.throws(()=>extract(k,sample(k,2).replace('\n2\n0%','\n1\n0%')));
- const zero=release(k,null,read(0),now);
- const a=release(k,zero,read(4),now);
- const first=k==='models'?'plan':'adopt';
- assert.deepEqual(a[first],{});
- const b=release(k,a,read(6),now);
- assert.equal(b.shown,6);
- assert.deepEqual(release(k,b,read(6),now),b);
- const c=release(k,b,read(10),now);
- assert.deepEqual(c[first],b[first]);
- assert.equal(c.shown,6);
- assert.equal(release(k,c,read(11),now).shown,11);
- assert.throws(()=>release(k,c,read(2),now));
- if(k==='review')assert.equal(b.adopt.reference,6);
+ assert.equal(read(0).count,0);
+ assert.equal(read(4).count,4);
+ if(k==='review')assert.equal(read(6).adopt.reference,6);
 }
-console.log('Aggregate reader and privacy checks passed');
+console.log('Chart IDs, duplicated rendering and option checks passed');

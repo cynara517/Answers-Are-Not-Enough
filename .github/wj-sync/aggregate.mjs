@@ -50,17 +50,3 @@ export function extract(kind,text){
   for(const [k,v] of Object.entries(result[key]))assert(v<=(result.known[k]||0));
  return result;
 }
-// The chart is cumulative. Never add the same snapshot twice or publish a small delta.
-export function release(kind,old,data,now){
- const prev=old||{shown:0,count:0,...Object.fromEntries(forms[kind].questions.map(([key])=>[key,{}]))};
- assert(data.count>=prev.count);
- const delta=data.count-prev.shown;
- for(const [k] of forms[kind].questions){
-  for(const name of new Set([...Object.keys(prev[k]),...Object.keys(data[k])])){
-   const diff=(data[k][name]||0)-(prev[k][name]||0);
-   assert(diff>=0&&diff<=delta);
-  }
- }
- if(!prev.error&&prev.count===data.count&&Date.parse(now)-Date.parse(prev.checked)<3600000)return prev;
- return {...(delta>=5?{...data,shown:data.count}:prev),count:data.count,checked:now,error:false};
-}

@@ -10,8 +10,9 @@ on:
       - '.github/wj-sync/**'
 permissions:
   contents: write
+  issues: read
 concurrency:
-  group: wechat-aggregate-only
+  group: encrypted-vote-counts
   cancel-in-progress: false
 jobs:
   sync:
@@ -24,14 +25,23 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/wj-sync
-            scientific-ai-vote/online/public
+            scientific-ai-vote/online
       - name: Install locked reader
         working-directory: .github/wj-sync
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify privacy and source mapping
-        run: node .github/wj-sync/test.mjs
+        run: node .github/wj-sync/test.mjs && node scientific-ai-vote/online/verify.mjs
       - name: Refresh aggregate charts only
         env:
           WJ_CONFIG: ${{ secrets.WJ_OFFICIAL_CHARTS }}
-          GITHUB_TOKEN: ${{ github.token }}
+          CHART_INPUT: ${{ runner.temp }}/chart-input.json
         run: node .github/wj-sync/sync.mjs
+      - name: Publish combined batches only
+        if: success() || failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VOTE_KEY: ${{ secrets.CHEMHORIZON_BALLOT_V1 }}
+          CHART_INPUT: ${{ runner.temp }}/chart-input.json
+        run: |
+          test -f "$CHART_INPUT" || exit 1
+          node scientific-ai-vote/online/count.mjs

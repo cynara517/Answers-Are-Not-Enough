@@ -1,19 +1,9 @@
 import {chromium} from 'playwright-core';
-import {extract,release,forms} from './aggregate.mjs';
-import {appendFileSync} from 'node:fs';
+import {extract,forms} from './aggregate.mjs';
+import {appendFileSync,writeFileSync} from 'node:fs';
 const cfg=JSON.parse(process.env.WJ_CONFIG);
-const token=process.env.GITHUB_TOKEN;
 delete process.env.WJ_CONFIG;
-delete process.env.GITHUB_TOKEN;
-const endpoint='https://api.github.com/repos/cynara517/Answers-Are-Not-Enough/contents/wechat.json';
-const headers={Authorization:'Bearer '+token,'User-Agent':'ChemHorizon','Content-Type':'application/json'};
-const request=(path,opts={})=>fetch(endpoint+path,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...opts});
-const res=await request('?ref=online-results');
-if(!res.ok&&res.status!==404)throw Error('Could not load previous snapshot');
-const file=res.ok?await res.json():null;
-const current=file?JSON.parse(Buffer.from(file.content,'base64')):{version:1,source:'tencent-survey'};
-if(current.version!==1||current.source!=='tencent-survey')throw Error('Invalid previous snapshot');
-const next=structuredClone(current);
+const next={};
 const now=new Date().toISOString();
 const browser=await chromium.launch({channel:'chrome',headless:true});
 async function read(kind){
@@ -47,21 +37,15 @@ let failed=false;
 try{
  for(const kind of Object.keys(forms)){
   try{
-   next[kind]=release(kind,current[kind],await read(kind),now);
+   next[kind]={...await read(kind),checked:now};
    console.log(kind+' aggregate verified');
   }catch{
-   if(next[kind])next[kind].error=true;
+
    console.log('::error::'+kind+' refresh failed. Keeping last validated data.');
    failed=true;
   }
  }
 }finally{await browser.close()}
-if(JSON.stringify(next)!==JSON.stringify(current)){
- const result=await request('',{method:'PUT',body:JSON.stringify({
-  branch:'online-results',message:'Refresh Tencent Survey aggregates',sha:file?.sha,
-  content:Buffer.from(JSON.stringify(next,null,2)+'\n').toString('base64')
- })});
- if(!result.ok)throw Error('Snapshot update failed '+result.status);
-}
+writeFileSync(process.env.CHART_INPUT,JSON.stringify(next),{mode:0o600});
 appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### Tencent Survey · '+process.env.GITHUB_EVENT_NAME+'\n\n'+now+' · '+(failed?'Check protected chart access. Last valid data retained.':'Both protected aggregate charts verified.')+'\n');
 if(failed)process.exitCode=1;
