@@ -1,7 +1,7 @@
 {
   "version": 1,
   "models": {
-    "count": 0,
+    "count": 1,
     "shown": 0,
     "known": {},
     "plan": {},
@@ -15,7 +15,12 @@
     "sound": {},
     "adopt": {}
   },
-  "receipts": {},
+  "receipts": {
+    "1": {
+      "hash": "c3fef966b94b47558b18fa07e4291408660acb36f32b8ef14a548ae56b420a4e",
+      "uid": "b6969d45147a2a5938cbc2e4ebebc7686748683ac3898575b19984bd4beaccce"
+    }
+  },
   "used": [],
-  "updated": "2026-12-17T09:31:29.266Z"
+  "updated": "2026-12-17T09:51:06.435Z"
 }
