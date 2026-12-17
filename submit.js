@@ -16,7 +16,13 @@ const ballotBox=(()=>{
  async function totals(manual=false){
   const fromAPI=()=>read('https://api.github.com/repos/'+repo+'/contents/totals.json?ref=online-results',{Accept:'application/vnd.github.raw+json'});
   const fromRaw=()=>read(url+'?t='+Math.floor(Date.now()/60000));
-  const r=await (manual?fromAPI().catch(fromRaw):fromRaw().catch(fromAPI));
+  // Raw content can lag the results branch. Prefer the API for first paint and explicit refreshes.
+  const rawCombined=async()=>{
+   const result=await fromRaw();
+   if(!result.combined)throw Error('Outdated totals');
+   return result;
+  };
+  const r=await (manual?fromAPI().catch(rawCombined):rawCombined().catch(fromAPI));
   if(r.version!==1||!r.models||!r.review||!r.receipts)throw Error('Bad results');
   return r;
  }

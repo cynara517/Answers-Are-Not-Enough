@@ -64,6 +64,6 @@ const onlineBoard=(()=>{
     }
    }finally{busy=false}
   }
-  paint();load();timer=setInterval(()=>{if(!document.hidden)load()},90000);
+  paint();load(true);timer=setInterval(()=>{if(!document.hidden)load()},90000);
  };
 })();
